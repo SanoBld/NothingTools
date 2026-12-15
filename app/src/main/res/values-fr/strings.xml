@@ -25,6 +25,9 @@
     <string name="settings_tools">Outils</string>
     <string name="show_unavailable">Afficher les outils indisponibles</string>
     <string name="show_unavailable_sub">Outils dont le capteur n\'existe pas sur ce téléphone</string>
+    <string name="red_fade">Fondu du rouge</string>
+    <string name="red_fade_sub">L\'écran passe au rouge en fondu au lieu d\'un coup</string>
+    <string name="speed_wait">En attente du GPS. Sortez pour un meilleur signal.</string>
     <string name="tool_light">Luxmètre</string>
     <string name="tool_sensors">Capteurs</string>
     <string name="tool_ruler">Règle</string>

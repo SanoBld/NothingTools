@@ -81,6 +81,7 @@ import com.sanobld.nothingtools.ui.components.PageColumn
 import com.sanobld.nothingtools.ui.components.PermissionCard
 import com.sanobld.nothingtools.ui.components.StatPair
 import com.sanobld.nothingtools.ui.components.rememberPermission
+import com.sanobld.nothingtools.ui.components.rememberReachColors
 import com.sanobld.nothingtools.ui.components.tickRing
 import com.sanobld.nothingtools.ui.theme.NDot
 import com.sanobld.nothingtools.ui.theme.NTheme
@@ -156,11 +157,12 @@ fun CompassScreen(onBack: () -> Unit) {
         }
     }
     // North reached: the whole screen turns red, and what is drawn on it turns white so it stays readable
-    val fg = if (atNorth) c.onAccent else c.ink
-    val dim = if (atNorth) c.onAccent.copy(alpha = 0.75f) else c.text2
-    val faint = if (atNorth) c.onAccent.copy(alpha = 0.4f) else c.text3
+    val reach = rememberReachColors(atNorth)
+    val fg = reach.fg
+    val dim = reach.dim
+    val faint = reach.faint
 
-    NToolPage(stringResource(R.string.tool_compass), onBack, background = if (atNorth) c.accent else c.page, contentColor = fg) {
+    NToolPage(stringResource(R.string.tool_compass), onBack, background = reach.bg, contentColor = fg) {
         if (!heading.available.value) { NoSensor(); return@NToolPage }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(0.4f))
@@ -252,14 +254,15 @@ fun LevelScreen(onBack: () -> Unit) {
         if (!level && off < 0.5f) { level = true; haptics.confirm() }
         else if (level && off > 1.2f) level = false
     }
-    val fg = if (level) c.onAccent else c.ink
-    val dim = if (level) c.onAccent.copy(alpha = 0.75f) else c.text2
-    val faint = if (level) c.onAccent.copy(alpha = 0.4f) else c.text3
+    val reach = rememberReachColors(level)
+    val fg = reach.fg
+    val dim = reach.dim
+    val faint = reach.faint
     val shownX by rememberPaced(abs(sx), 100)
     val shownY by rememberPaced(abs(sy), 100)
     val shownE by rememberPaced(abs(se), 100)
 
-    NToolPage(stringResource(R.string.tool_level), onBack, background = if (level) c.accent else c.page, contentColor = fg) {
+    NToolPage(stringResource(R.string.tool_level), onBack, background = reach.bg, contentColor = fg) {
         if (!has) { NoSensor(); return@NToolPage }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(0.3f))

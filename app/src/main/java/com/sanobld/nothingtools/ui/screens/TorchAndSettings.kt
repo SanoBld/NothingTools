@@ -146,6 +146,8 @@ fun SettingsScreen(
     setUnits: (String) -> Unit,
     showUnavailable: Boolean = false,
     setShowUnavailable: (Boolean) -> Unit = {},
+    redFade: Boolean = true,
+    setRedFade: (Boolean) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val c = NTheme.colors
@@ -185,6 +187,12 @@ fun SettingsScreen(
                         NRow(
                             stringResource(R.string.vibrations), subtitle = stringResource(R.string.vibrations_sub),
                             onClick = { setHaptics(!haptics) }, trailing = { NSwitch(haptics, setHaptics) },
+                        )
+                    }
+                    item {
+                        NRow(
+                            stringResource(R.string.red_fade), subtitle = stringResource(R.string.red_fade_sub),
+                            onClick = { setRedFade(!redFade) }, trailing = { NSwitch(redFade, setRedFade) },
                         )
                     }
                 }

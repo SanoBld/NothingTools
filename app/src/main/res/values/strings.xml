@@ -26,6 +26,9 @@
     <string name="settings_tools">Tools</string>
     <string name="show_unavailable">Show unavailable tools</string>
     <string name="show_unavailable_sub">Tools whose sensor this phone does not have</string>
+    <string name="red_fade">Red screen fade</string>
+    <string name="red_fade_sub">The screen fades to red instead of switching at once</string>
+    <string name="speed_wait">Waiting for the GPS. Go outside for a better signal.</string>
     <string name="tool_light">Light meter</string>
     <string name="tool_sensors">Sensors</string>
     <string name="tool_ruler">Ruler</string>

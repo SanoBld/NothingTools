@@ -59,17 +59,21 @@ class MainActivity : ComponentActivity() {
             val theme by settings.theme.collectAsStateWithLifecycle("system")
             val haptics by settings.haptics.collectAsStateWithLifecycle(true)
             val units by settings.units.collectAsStateWithLifecycle("metric")
+            val redFade by settings.redFade.collectAsStateWithLifecycle(true)
             val showAll by settings.showUnavailable.collectAsStateWithLifecycle(false)
             val scope = rememberCoroutineScope()
             NothingTheme(theme, haptics) {
                 SystemBars()
+                androidx.compose.runtime.CompositionLocalProvider(com.sanobld.nothingtools.ui.theme.LocalRedFade provides redFade) {
                 App(
-                    theme, haptics, units, showAll,
+                    theme, haptics, units, showAll, redFade,
                     setTheme = { scope.launch { settings.setTheme(it) } },
                     setHaptics = { scope.launch { settings.setHaptics(it) } },
                     setUnits = { scope.launch { settings.setUnits(it) } },
                     setShowAll = { scope.launch { settings.setShowUnavailable(it) } },
+                    setRedFade = { scope.launch { settings.setRedFade(it) } },
                 )
+                }
             }
         }
     }
@@ -100,10 +104,12 @@ private fun App(
     haptics: Boolean,
     units: String,
     showAll: Boolean,
+    redFade: Boolean,
     setTheme: (String) -> Unit,
     setHaptics: (Boolean) -> Unit,
     setUnits: (String) -> Unit,
     setShowAll: (Boolean) -> Unit,
+    setRedFade: (Boolean) -> Unit,
 ) {
     val nav = remember { Nav() }
     BackHandler(nav.canGoBack) { nav.back() }
@@ -122,7 +128,7 @@ private fun App(
     ) { stack ->
         when (stack.last()) {
             Route.Home -> HomeScreen(showAll, nav::open)
-            Route.Settings -> SettingsScreen(back, theme, haptics, units, setTheme, setHaptics, setUnits, showAll, setShowAll)
+            Route.Settings -> SettingsScreen(back, theme, haptics, units, setTheme, setHaptics, setUnits, showAll, setShowAll, redFade, setRedFade)
             Route.Compass -> CompassScreen(back)
             Route.Level -> LevelScreen(back)
             Route.Accelerometer -> AccelerometerScreen(back, units == "metric")

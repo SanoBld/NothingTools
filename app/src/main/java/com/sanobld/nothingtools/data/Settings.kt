@@ -15,6 +15,7 @@ class Settings(private val context: Context) {
     private val themeKey = stringPreferencesKey("theme")
     private val hapticsKey = booleanPreferencesKey("haptics")
     private val unitsKey = stringPreferencesKey("units")
+    private val redFadeKey = booleanPreferencesKey("red_fade")
     private val showAllKey = booleanPreferencesKey("show_unavailable")
 
     /** "system", "light" or "dark". */
@@ -27,6 +28,10 @@ class Settings(private val context: Context) {
     /** Show the tools whose sensor this phone does not have (hidden by default). */
     val showUnavailable: Flow<Boolean> = context.store.data.map { it[showAllKey] ?: false }
 
+    /** Soft fade when the compass or level screen turns red. */
+    val redFade: Flow<Boolean> = context.store.data.map { it[redFadeKey] ?: true }
+
+    suspend fun setRedFade(v: Boolean) = context.store.edit { it[redFadeKey] = v }
     suspend fun setShowUnavailable(v: Boolean) = context.store.edit { it[showAllKey] = v }
     suspend fun setTheme(v: String) = context.store.edit { it[themeKey] = v }
     suspend fun setHaptics(v: Boolean) = context.store.edit { it[hapticsKey] = v }

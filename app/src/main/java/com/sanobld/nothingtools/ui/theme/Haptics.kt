@@ -14,6 +14,9 @@ import androidx.compose.ui.platform.LocalView
 /** Vibrations on or off (a setting). */
 val LocalHapticsOn = staticCompositionLocalOf { true }
 
+/** Whether the screen turns red with a soft fade (a setting) or at once. */
+val LocalRedFade = staticCompositionLocalOf { true }
+
 /**
  * Vibrations in four strengths, the way Nothing OS uses its haptic motor:
  * - [tick]: the lightest, for dials and rulers passing a mark
