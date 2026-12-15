@@ -78,6 +78,7 @@ import com.sanobld.nothingtools.ui.components.PageSurface
 import com.sanobld.nothingtools.ui.components.StatusBarScrim
 import com.sanobld.nothingtools.ui.components.dotGrid
 import com.sanobld.nothingtools.ui.components.tickRing
+import com.sanobld.nothingtools.ui.components.tiltDots
 import com.sanobld.nothingtools.ui.theme.NShape
 import com.sanobld.nothingtools.ui.theme.NTheme
 import com.sanobld.nothingtools.ui.theme.rememberHaptics
@@ -111,7 +112,7 @@ fun HomeScreen(open: (Route) -> Unit) {
 
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 CompassWidget(Modifier.weight(1f), settled) { open(Route.Compass) }
-                BatteryWidget(Modifier.weight(1f)) { open(Route.Battery) }
+                AccelWidget(Modifier.weight(1f), settled) { open(Route.Accelerometer) }
             }
             Spacer(Modifier.height(gap))
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -122,6 +123,8 @@ fun HomeScreen(open: (Route) -> Unit) {
             PillWidget(Tool.Location, stringResource(R.string.lat_lon), "GPS") { open(Route.Location) }
             Spacer(Modifier.height(gap))
             MemoryWidget { open(Route.Memory) }
+            Spacer(Modifier.height(gap))
+            BatteryWide { open(Route.Battery) }
             Spacer(Modifier.height(gap))
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 LightWidget(Modifier.weight(1f), settled) { open(Route.Light) }
@@ -135,6 +138,12 @@ fun HomeScreen(open: (Route) -> Unit) {
                 CircleWidget(Tool.Level, null, Modifier.weight(1f)) { open(Route.Level) }
                 CircleWidget(Tool.Ruler, "%.0f".format(dm.heightPixels / dm.ydpi * 2.54f), Modifier.weight(1f)) { open(Route.Ruler) }
                 CircleWidget(Tool.Sensors, "$n", Modifier.weight(1f)) { open(Route.Sensors) }
+            }
+            Spacer(Modifier.height(gap))
+            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                CircleWidget(Tool.Gyroscope, null, Modifier.weight(1f)) { open(Route.Gyroscope) }
+                CircleWidget(Tool.Barometer, null, Modifier.weight(1f)) { open(Route.Barometer) }
+                CircleWidget(Tool.Proximity, null, Modifier.weight(1f)) { open(Route.Proximity) }
             }
             Spacer(Modifier.height(gap))
             PillWidget(Tool.Device, device, "A" + android.os.Build.VERSION.RELEASE) { open(Route.Device) }
@@ -239,15 +248,40 @@ private fun CompassWidget(modifier: Modifier, settled: Boolean, onClick: () -> U
     }
 }
 
+/** Accelerometer as a small Glyph Matrix: the lit dot follows the lean of the phone, the force in g below. */
 @Composable
-private fun BatteryWidget(modifier: Modifier, onClick: () -> Unit) {
+private fun AccelWidget(modifier: Modifier, settled: Boolean, onClick: () -> Unit) {
+    val c = NTheme.colors
+    val vis = rememberVisibility()
+    val v by rememberSensorValues(Sensor.TYPE_ACCELEROMETER, SensorManager.SENSOR_DELAY_UI, active = settled && vis.visible)
+    val shown by rememberPaced(v, 150)
+    SquareWidget(Tool.Accelerometer, modifier.then(vis.modifier), onClick) {
+        val a = shown ?: floatArrayOf(0f, 0f, 9.81f)
+        val g = sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]) / 9.80665f
+        Box(Modifier.fillMaxSize().padding(top = 26.dp, bottom = 22.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxHeight().aspectRatio(1f)) { tiltDots(c.ink, c.text3, a[0], a[1], 7) }
+        }
+        NText("%.2f g".format(g), NTheme.type.dotSmall, Modifier.align(Alignment.BottomStart), maxLines = 1)
+    }
+}
+
+/** Wide battery card, under the memory: level in the dot matrix and a long dot gauge. */
+@Composable
+private fun BatteryWide(onClick: () -> Unit) {
     val b by rememberBattery()
     val c = NTheme.colors
-    SquareWidget(Tool.Battery, modifier, onClick) {
-        Column(Modifier.align(Alignment.BottomStart)) {
+    val name = stringResource(Tool.Battery.title)
+    Widget(name, RoundedCornerShape(NShape.widget), Modifier.fillMaxWidth(), onClick) {
+        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NIcon(Tool.Battery.icon, size = 18.dp, tint = c.text2)
+                Spacer(Modifier.width(8.dp))
+                NText(name, NTheme.type.caption, Modifier.weight(1f), color = c.text2)
+            }
+            Spacer(Modifier.height(14.dp))
             NText("${b.level}%", NTheme.type.dotLarge)
-            Spacer(Modifier.height(10.dp))
-            DotBar(b.level / 100f, count = 10, height = 12.dp, color = if (b.level <= 15) c.accent else c.ink, animate = true)
+            Spacer(Modifier.height(12.dp))
+            DotBar(b.level / 100f, count = 28, height = 10.dp, color = if (b.level <= 15) c.accent else c.ink, animate = true)
         }
     }
 }

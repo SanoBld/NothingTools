@@ -62,7 +62,6 @@ import com.sanobld.nothingtools.ui.components.NCard
  */
 @Composable
 fun TorchScreen(onBack: () -> Unit) {
-    com.sanobld.nothingtools.sensors.Immersive()
     val ctx = LocalContext.current
     val c = NTheme.colors
     val available = remember { TorchController.available(ctx) }

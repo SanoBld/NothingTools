@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -92,7 +94,15 @@ fun NSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mo
     val h = rememberHaptics()
     val pos by animateFloatAsState(selected.toFloat(), calm, label = "seg")
     BoxWithConstraints(
-        modifier.fillMaxWidth().height(44.dp).clip(CircleShape).background(c.card).padding(4.dp),
+        modifier.fillMaxWidth().height(44.dp).clip(CircleShape).background(c.card).padding(4.dp)
+            // Slide a finger over the track to move the pill
+            .pointerInput(options.size, selected) {
+                var last = selected
+                detectHorizontalDragGestures { change, _ ->
+                    val i = (change.position.x / (size.width / options.size)).toInt().coerceIn(0, options.size - 1)
+                    if (i != last) { last = i; h.tick(); onSelect(i) }
+                }
+            },
     ) {
         val w = maxWidth / options.size
         Box(Modifier.offset(x = w * pos).width(w).fillMaxHeight().clip(CircleShape).background(c.ink))
@@ -116,28 +126,10 @@ fun NSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mo
     }
 }
 
-/**
- * Mode tabs of the Nothing Recorder ("AU POINT VOCAL · NORMAL · ENVIRONNEMENT"): plain capital words,
- * the picked one in ink, the others faded.
- */
+/** Mode choice used across the app: the sliding switch (tap or drag), with the side margins of a page. */
 @Composable
 fun NModeTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val c = NTheme.colors
-    val h = rememberHaptics()
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-        options.forEachIndexed { i, label ->
-            val on = i == selected
-            val ink by animateColorAsState(if (on) c.ink else c.text3, tween(200), label = "mode")
-            NText(
-                label.uppercase(), NTheme.type.tab, color = ink,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .semantics { this.selected = on; role = Role.Tab }
-                    .clickable { if (i != selected) h.tick(); onSelect(i) }
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-            )
-        }
-    }
+    NSegmented(options, selected, onSelect, modifier.padding(horizontal = 16.dp, vertical = 8.dp))
 }
 
 /** Search field of Nothing Settings and Weather: a pill with a search icon. */

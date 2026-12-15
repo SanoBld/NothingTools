@@ -3,7 +3,7 @@ package com.sanobld.nothingtools.nav
 import androidx.compose.runtime.mutableStateListOf
 
 /** Every screen of the app. */
-enum class Route { Home, Settings, Compass, Level, Light, Sensors, SensorDetail, Info, Ruler, Sound, Device, Memory, Battery, Torch, Location }
+enum class Route { Home, Settings, Compass, Level, Accelerometer, Gyroscope, Barometer, Proximity, Light, Sensors, SensorDetail, Info, Ruler, Sound, Device, Memory, Battery, Torch, Location }
 
 /** A simple back stack: the last route is on screen. */
 class Nav {

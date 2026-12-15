@@ -25,7 +25,11 @@ import com.sanobld.nothingtools.data.Settings
 import com.sanobld.nothingtools.data.TorchController
 import com.sanobld.nothingtools.nav.Nav
 import com.sanobld.nothingtools.nav.Route
+import com.sanobld.nothingtools.ui.screens.AccelerometerScreen
+import com.sanobld.nothingtools.ui.screens.BarometerScreen
 import com.sanobld.nothingtools.ui.screens.BatteryScreen
+import com.sanobld.nothingtools.ui.screens.GyroscopeScreen
+import com.sanobld.nothingtools.ui.screens.ProximityScreen
 import com.sanobld.nothingtools.ui.screens.CompassScreen
 import com.sanobld.nothingtools.ui.screens.DeviceScreen
 import com.sanobld.nothingtools.ui.screens.HomeScreen
@@ -117,6 +121,10 @@ private fun App(
             Route.Settings -> SettingsScreen(back, theme, haptics, units, setTheme, setHaptics, setUnits)
             Route.Compass -> CompassScreen(back)
             Route.Level -> LevelScreen(back)
+            Route.Accelerometer -> AccelerometerScreen(back)
+            Route.Gyroscope -> GyroscopeScreen(back)
+            Route.Barometer -> BarometerScreen(back)
+            Route.Proximity -> ProximityScreen(back)
             Route.Light -> LightScreen(back)
             Route.Sensors -> SensorsScreen(back) { nav.sensorIndex.intValue = it; nav.open(Route.SensorDetail) }
             Route.SensorDetail -> SensorDetailScreen(nav.sensorIndex.intValue, back)

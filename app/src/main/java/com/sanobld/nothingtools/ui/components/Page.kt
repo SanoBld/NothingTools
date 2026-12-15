@@ -68,7 +68,7 @@ fun NListPage(
     PageSurface {
         LazyColumn(Modifier.fillMaxSize(), state = state) {
             item {
-                Column(Modifier.statusBarsPadding().padding(top = 56.dp, start = 16.dp, end = 16.dp)) {
+                Column(Modifier.statusBarsPadding().padding(top = 70.dp, start = 16.dp, end = 16.dp)) {
                     NText(title, NTheme.type.pageTitle, Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp).alpha(1f - small))
                 }
             }
@@ -78,6 +78,7 @@ fun NListPage(
         // Fixed bar over the list, the colour of the page
         Column(Modifier.fillMaxWidth().background(NTheme.colors.page)) {
             Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+            Spacer(Modifier.height(14.dp))
             Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) BackArrow(onBack) else Spacer(Modifier.width(8.dp))
                 NText(title, NTheme.type.barTitle, Modifier.weight(1f).padding(start = 4.dp).alpha(small), maxLines = 1)
@@ -107,6 +108,7 @@ fun NToolPage(
 ) {
     PageSurface {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
+            Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp)) {
                 Box(Modifier.align(Alignment.CenterStart)) { BackArrow(onBack) }
                 NText(title, NTheme.type.barTitle, Modifier.align(Alignment.Center), maxLines = 1)

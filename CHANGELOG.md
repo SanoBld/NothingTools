@@ -2,6 +2,20 @@
 
 To publish a version: add a `## vX.Y.Z` section at the top and push, then run Actions > Release > Run workflow.
 
+## Unreleased
+
+### New
+- Accelerometer on the home screen (next to the compass): a dot grid where the lit dot follows the lean of the phone, the force in g, three axes, graph and peak; a switch hides gravity to show motion only
+- Gyroscope, barometer (pressure and estimated altitude) and proximity tools
+- Battery moved lower on the home screen, as a wide card under the memory
+
+### Changed
+- "North reached" and "level reached" no longer use a spreading red wave: the dial now blinks twice, sharp on and off like a Glyph light, and the ticks around north stay red
+- Level: no more automatic mode, choose Surface or Edge with the switch at the bottom
+- Every choice (north type, level mode, units, decoders…) is a sliding switch you can tap or drag
+- The status bar (clock, battery) stays visible on every tool and titles sit lower, clear of the camera cut-out
+- The app is locked in portrait
+
 ## v0.3.0
 
 ### New

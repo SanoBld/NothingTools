@@ -64,7 +64,6 @@ import kotlin.math.sin
  */
 @Composable
 fun RulerScreen(onBack: () -> Unit) {
-    com.sanobld.nothingtools.sensors.Immersive()
     val ctx = LocalContext.current
     val c = NTheme.colors
     val haptics = rememberHaptics()
@@ -133,7 +132,6 @@ fun soundLabel(db: Float) = when {
  */
 @Composable
 fun SoundScreen(onBack: () -> Unit) {
-    com.sanobld.nothingtools.sensors.Immersive()
     val c = NTheme.colors
     val haptics = rememberHaptics()
     val perm = rememberPermission(Manifest.permission.RECORD_AUDIO)

@@ -13,6 +13,9 @@ object Demo {
         Sensor.TYPE_ACCELEROMETER -> floatArrayOf(0.9f, -0.6f, 9.7f)
         Sensor.TYPE_MAGNETIC_FIELD -> floatArrayOf(12f, -28f, -38f)
         Sensor.TYPE_LIGHT -> floatArrayOf(420f)
+        Sensor.TYPE_PRESSURE -> floatArrayOf(1013f)
+        Sensor.TYPE_PROXIMITY -> floatArrayOf(5f)
+        Sensor.TYPE_GYROSCOPE -> floatArrayOf(0.05f, -0.12f, 0.31f)
         else -> floatArrayOf(0.12f, -0.4f, 9.81f)
     }
 

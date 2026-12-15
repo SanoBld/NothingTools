@@ -76,6 +76,8 @@ fun DrawScope.tickRing(
     major: Int = 5,
     rotation: Float = 0f,
     inset: Float = 0f,
+    accent: Color? = null,
+    accentWithin: Float = 0f,
 ) {
     val c = center
     val r = min(size.width, size.height) / 2f - inset
@@ -83,8 +85,28 @@ fun DrawScope.tickRing(
         val a = Math.toRadians((i * 360f / count + rotation - 90f).toDouble())
         val isMajor = i % major == 0
         val len = if (isMajor) r * 0.09f else r * 0.05f
+        // Ticks within [accentWithin] degrees of the top of the dial (before the rotation) take the accent colour
+        val world = i * 360f / count
+        val lit = accent != null && minOf(world, 360f - world) <= accentWithin
         val start = Offset(c.x + (r - len) * cos(a).toFloat(), c.y + (r - len) * sin(a).toFloat())
         val end = Offset(c.x + r * cos(a).toFloat(), c.y + r * sin(a).toFloat())
-        drawLine(if (isMajor) majorColor else color, start, end, strokeWidth = if (isMajor) 2.5.dp.toPx() else 1.5.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(if (lit) accent!! else if (isMajor) majorColor else color, start, end, strokeWidth = if (isMajor) 2.5.dp.toPx() else 1.5.dp.toPx(), cap = StrokeCap.Round)
+    }
+}
+
+/**
+ * A grid of [n] x [n] dots where the dots near the tilt (x, y in m/s²) swell and light up, as a
+ * Glyph Matrix: the lit spot slides over the grid when the phone leans.
+ */
+fun DrawScope.tiltDots(on: Color, off: Color, x: Float, y: Float, n: Int = 7) {
+    val step = min(size.width, size.height) / n
+    val small = step * 0.1f
+    val big = step * 0.34f
+    val bx = ((-x / 6f).coerceIn(-1f, 1f) * 0.5f + 0.5f) * (n - 1)
+    val by = ((y / 6f).coerceIn(-1f, 1f) * 0.5f + 0.5f) * (n - 1)
+    for (i in 0 until n) for (j in 0 until n) {
+        val d = kotlin.math.hypot(i - bx, j - by)
+        val k = (1f - d / 1.6f).coerceIn(0f, 1f)
+        drawCircle(lerp(off, on, k), small + (big - small) * k, Offset(step * (i + 0.5f), step * (j + 0.5f)))
     }
 }

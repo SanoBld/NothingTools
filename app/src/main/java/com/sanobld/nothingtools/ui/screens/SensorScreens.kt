@@ -59,7 +59,6 @@ import com.sanobld.nothingtools.R
 import com.sanobld.nothingtools.data.rememberFix
 import com.sanobld.nothingtools.sensors.AdaptiveFilter
 import com.sanobld.nothingtools.sensors.Demo
-import com.sanobld.nothingtools.sensors.Immersive
 import com.sanobld.nothingtools.sensors.cardinal
 import com.sanobld.nothingtools.sensors.hasSensor
 import com.sanobld.nothingtools.sensors.rememberHeading
@@ -81,9 +80,8 @@ import com.sanobld.nothingtools.ui.components.NValue
 import com.sanobld.nothingtools.ui.components.PageColumn
 import com.sanobld.nothingtools.ui.components.PermissionCard
 import com.sanobld.nothingtools.ui.components.StatPair
-import com.sanobld.nothingtools.ui.components.pulseRing
 import com.sanobld.nothingtools.ui.components.rememberPermission
-import com.sanobld.nothingtools.ui.components.rememberPulse
+import com.sanobld.nothingtools.ui.components.rememberBlink
 import com.sanobld.nothingtools.ui.components.tickRing
 import com.sanobld.nothingtools.ui.theme.NDot
 import com.sanobld.nothingtools.ui.theme.NTheme
@@ -100,7 +98,7 @@ import kotlin.math.sqrt
 
 /** A message for a phone without the sensor. */
 @Composable
-private fun NoSensor() {
+internal fun NoSensor() {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         NText(stringResource(R.string.no_sensor), NTheme.type.body, color = NTheme.colors.text2)
     }
@@ -114,12 +112,11 @@ private fun angleTo(a: Float, b: Float): Float { val d = abs((a - b + 540f) % 36
 /**
  * Compass over the whole screen, in the style of the Glyph timer. The ring turns with the phone, the
  * red dot is north. Vibrations: a light tick every 15°, a tap on east, south and west, and a strong
- * double knock when north is reached, with a red pulse, the top mark in red and "NORTH" written.
+ * double knock when north is reached, with two sharp red blinks of the ring, the top mark in red and "NORTH" written.
  * Held up like a camera, it gives the direction of the back of the phone.
  */
 @Composable
 fun CompassScreen(onBack: () -> Unit) {
-    Immersive()
     val c = NTheme.colors
     val haptics = rememberHaptics()
     val heading = rememberHeading()
@@ -129,7 +126,7 @@ fun CompassScreen(onBack: () -> Unit) {
     val field by rememberSensorValues(Sensor.TYPE_MAGNETIC_FIELD)
     val names = stringArrayResource(R.array.cardinals).toList()
     val measurer = rememberTextMeasurer()
-    val pulse = rememberPulse()
+    val blink = rememberBlink()
 
     val declination = fix.location?.let {
         GeomagneticField(it.latitude.toFloat(), it.longitude.toFloat(), it.altitude.toFloat(), System.currentTimeMillis()).declination
@@ -147,7 +144,7 @@ fun CompassScreen(onBack: () -> Unit) {
         while (isActive) {
             val d = currentDeg
             val n = angleTo(d, 0f)
-            if (!atNorth && n < 2.5f) { atNorth = true; haptics.landmark(); pulse.trigger() }
+            if (!atNorth && n < 2.5f) { atNorth = true; haptics.landmark(); blink.trigger() }
             else if (atNorth && n > 7f) atNorth = false
             // East, south, west
             val card = listOf(90f, 180f, 270f).indexOfFirst { angleTo(d, it) < 2.5f }
@@ -160,8 +157,8 @@ fun CompassScreen(onBack: () -> Unit) {
             delay(16)
         }
     }
-    val northInk by animateColorAsState(if (atNorth) c.accent else c.ink, tween(250), label = "north")
-    val northLabel by animateFloatAsState(if (atNorth) 1f else 0f, tween(250), label = "northLabel")
+    // Nothing signals with sharp on/off states, never with fades or waves
+    val northInk = if (atNorth) c.accent else c.ink
 
     NToolPage(stringResource(R.string.tool_compass), onBack) {
         if (!heading.available.value) { NoSensor(); return@NToolPage }
@@ -170,8 +167,12 @@ fun CompassScreen(onBack: () -> Unit) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp).aspectRatio(1f), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val r = min(size.width, size.height) / 2f
-                    pulseRing(pulse.value, c.accent, r * 0.35f, r * 1.0f, 6.dp.toPx())
-                    tickRing(c.text3, c.text2, count = 72, major = 6, rotation = -deg)
+                    // North reached: the whole ring blinks twice in red, then the ticks around north stay red
+                    tickRing(
+                        if (blink.on) c.accent else c.text3, if (blink.on) c.accent else c.text2,
+                        count = 72, major = 6, rotation = -deg,
+                        accent = c.accent, accentWithin = if (atNorth) 5f else -1f,
+                    )
                     listOf(0f to names[0], 90f to names[2], 180f to names[4], 270f to names[6]).forEach { (a, label) ->
                         val rad = Math.toRadians((a - deg - 90f).toDouble())
                         val p = Offset(center.x + r * 0.76f * cos(rad).toFloat(), center.y + r * 0.76f * sin(rad).toFloat())
@@ -183,10 +184,8 @@ fun CompassScreen(onBack: () -> Unit) {
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     NText("${shown.roundToInt() % 360}°", NTheme.type.dotHuge, color = northInk)
-                    Box(contentAlignment = Alignment.Center) {
-                        NText(cardinal(shown, names), NTheme.type.dotSmall, Modifier.alpha(1f - northLabel), color = c.text2)
-                        NText(stringResource(R.string.north_reached), NTheme.type.dotSmall, Modifier.alpha(northLabel), color = c.accent)
-                    }
+                    if (atNorth) NText(stringResource(R.string.north_reached), NTheme.type.dotSmall, color = c.accent)
+                    else NText(cardinal(shown, names), NTheme.type.dotSmall, color = c.text2)
                 }
             }
             Spacer(Modifier.weight(0.3f))
@@ -225,18 +224,18 @@ private fun DrawScope.drawLabel(m: TextMeasurer, text: String, at: Offset, color
 // ── Level ────────────────────────────────────────────────────────────────────
 
 /**
- * Bubble level over the whole screen. It picks the mode by itself: flat on a table it is a bubble,
- * held on its edge it is a line (tap a tab to lock a mode). When level: the bubble turns to ink,
- * a ring pulses out, "LEVEL" is written and the phone gives a firm vibration.
+ * Bubble level over the whole screen. The mode is chosen with the sliding switch at the bottom: Surface
+ * is a bubble for a table, Edge is a line for a wall. When level: the bubble turns to ink, the dial
+ * blinks twice, "LEVEL" is written and the phone gives a firm vibration.
  */
 @Composable
 fun LevelScreen(onBack: () -> Unit) {
-    Immersive()
     val c = NTheme.colors
     val haptics = rememberHaptics()
     val g by rememberSensorValues(Sensor.TYPE_ACCELEROMETER, SensorManager.SENSOR_DELAY_GAME)
-    var locked by rememberSaveable { mutableIntStateOf(-1) }
-    val pulse = rememberPulse()
+    // The mode is picked by hand with the switch at the bottom (no automatic change)
+    var mode by rememberSaveable { mutableIntStateOf(0) }
+    val blink = rememberBlink()
     val fx = remember { AdaptiveFilter(0.12f, 6f) }
     val fy = remember { AdaptiveFilter(0.12f, 6f) }
     val fz = remember { AdaptiveFilter(0.12f, 6f) }
@@ -245,9 +244,6 @@ fun LevelScreen(onBack: () -> Unit) {
         if (!hasSensor(Sensor.TYPE_ACCELEROMETER)) { NoSensor(); return@NToolPage }
         val raw = g ?: floatArrayOf(0f, 0f, 9.81f)
         val v = remember(raw) { floatArrayOf(fx.push(raw[0]), fy.push(raw[1]), fz.push(raw[2])) }
-        // Flat when gravity is mostly on z
-        val autoMode = if (abs(v[2]) > 6.5f) 0 else 1
-        val mode = if (locked >= 0) locked else autoMode
         val ax = Math.toDegrees(atan2(v[0].toDouble(), sqrt((v[1] * v[1] + v[2] * v[2]).toDouble()))).toFloat()
         val ay = Math.toDegrees(atan2(v[1].toDouble(), sqrt((v[0] * v[0] + v[2] * v[2]).toDouble()))).toFloat()
         val edge = Math.toDegrees(atan2(v[0].toDouble(), v[1].toDouble())).toFloat().let { e ->
@@ -261,11 +257,11 @@ fun LevelScreen(onBack: () -> Unit) {
         val off = if (mode == 0) maxOf(abs(ax), abs(ay)) else abs(edge)
         var level by remember { mutableStateOf(false) }
         LaunchedEffect(off < 0.5f, off > 1.2f) {
-            if (!level && off < 0.5f) { level = true; haptics.confirm(); pulse.trigger() }
+            if (!level && off < 0.5f) { level = true; haptics.confirm(); blink.trigger() }
             else if (level && off > 1.2f) level = false
         }
-        val bubble by animateColorAsState(if (level) c.ink else c.accent, tween(200), label = "bubble")
-        val label by animateFloatAsState(if (level) 1f else 0f, tween(200), label = "levelLabel")
+        val bubble = if (level) c.ink else c.accent
+        val label = if (level) 1f else 0f
         val shownX by rememberPaced(abs(sx), 100)
         val shownY by rememberPaced(abs(sy), 100)
         val shownE by rememberPaced(abs(se), 100)
@@ -279,14 +275,14 @@ fun LevelScreen(onBack: () -> Unit) {
                         drawCircle(c.card, r)
                         circleDots(c.text3, r)
                         drawCircle(if (level) c.ink else c.text2, r * 0.17f, style = Stroke(1.5.dp.toPx()))
-                        pulseRing(pulse.value, c.ink, r * 0.17f, r, 4.dp.toPx())
+                        // Level reached: the edge of the dial blinks twice, sharp on and off
+                        if (blink.on) drawCircle(c.ink, r - 1.5.dp.toPx(), style = Stroke(3.dp.toPx()))
                         val k = (r * 0.8f) / 25f
                         val bx = (-sx * k).coerceIn(-r * 0.8f, r * 0.8f)
                         val by = (sy * k).coerceIn(-r * 0.8f, r * 0.8f)
                         drawCircle(bubble, r * 0.13f, Offset(center.x + bx, center.y + by))
                     } else {
-                        tickRing(c.text3, c.text2, count = 72, major = 18)
-                        pulseRing(pulse.value, c.ink, r * 0.2f, r, 4.dp.toPx())
+                        tickRing(if (blink.on) c.ink else c.text3, if (blink.on) c.ink else c.text2, count = 72, major = 18)
                         rotate(-se) {
                             drawLine(bubble, Offset(center.x - r * 0.86f, center.y), Offset(center.x + r * 0.86f, center.y), 5.dp.toPx(), cap = StrokeCap.Round)
                             drawCircle(bubble, 8.dp.toPx(), center)
@@ -307,14 +303,8 @@ fun LevelScreen(onBack: () -> Unit) {
             Gap(10.dp)
             if (mode == 0) PageColumn { StatPair("X" to "%.1f°".format(shownX), "Y" to "%.1f°".format(shownY)) }
             Spacer(Modifier.weight(1f))
-            NModeTabs(
-                listOf(stringResource(R.string.level_flat), stringResource(R.string.level_edge)), mode,
-                { locked = if (locked == it) -1 else it },
-            )
-            NText(
-                stringResource(if (locked < 0) R.string.level_auto else R.string.level_locked), NTheme.type.caption,
-                Modifier.padding(bottom = 12.dp), color = c.text3,
-            )
+            NModeTabs(listOf(stringResource(R.string.level_flat), stringResource(R.string.level_edge)), mode, { mode = it })
+            Gap(12.dp)
         }
     }
 }
@@ -340,7 +330,6 @@ private fun DrawScope.circleDots(color: Color, r: Float) {
 /** Light in lux: the number 4 times a second, a gauge, and the last minute as a line. */
 @Composable
 fun LightScreen(onBack: () -> Unit) {
-    Immersive()
     val c = NTheme.colors
     val v by rememberSensorValues(Sensor.TYPE_LIGHT, SensorManager.SENSOR_DELAY_GAME)
     var min by remember { mutableFloatStateOf(Float.MAX_VALUE) }
@@ -541,7 +530,7 @@ fun SensorDetailScreen(index: Int, onBack: () -> Unit) {
 
 /** X in ink, Y in grey, Z in red. */
 @Composable
-private fun axisColor(i: Int) = when (i) {
+internal fun axisColor(i: Int) = when (i) {
     0 -> NTheme.colors.ink
     1 -> NTheme.colors.text2
     else -> NTheme.colors.accent
