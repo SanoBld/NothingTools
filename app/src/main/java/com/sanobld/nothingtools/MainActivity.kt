@@ -1,0 +1,127 @@
+package com.sanobld.nothingtools
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.graphics.toArgb
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sanobld.nothingtools.data.Settings
+import com.sanobld.nothingtools.data.TorchController
+import com.sanobld.nothingtools.nav.Nav
+import com.sanobld.nothingtools.nav.Route
+import com.sanobld.nothingtools.ui.screens.BatteryScreen
+import com.sanobld.nothingtools.ui.screens.CompassScreen
+import com.sanobld.nothingtools.ui.screens.DeviceScreen
+import com.sanobld.nothingtools.ui.screens.HomeScreen
+import com.sanobld.nothingtools.ui.screens.LevelScreen
+import com.sanobld.nothingtools.ui.screens.LightScreen
+import com.sanobld.nothingtools.ui.screens.LocationScreen
+import com.sanobld.nothingtools.ui.screens.MemoryScreen
+import com.sanobld.nothingtools.ui.screens.RulerScreen
+import com.sanobld.nothingtools.ui.screens.SensorsScreen
+import com.sanobld.nothingtools.ui.screens.SettingsScreen
+import com.sanobld.nothingtools.ui.screens.SoundScreen
+import com.sanobld.nothingtools.ui.screens.TorchScreen
+import com.sanobld.nothingtools.ui.theme.Accent
+import com.sanobld.nothingtools.ui.theme.NTheme
+import com.sanobld.nothingtools.ui.theme.NothingTheme
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val settings = Settings(applicationContext)
+        setContent {
+            val theme by settings.theme.collectAsStateWithLifecycle("system")
+            val accentKey by settings.accent.collectAsStateWithLifecycle("red")
+            val units by settings.units.collectAsStateWithLifecycle("metric")
+            val accent = Accent.of(accentKey)
+            val scope = rememberCoroutineScope()
+            NothingTheme(theme, accent) {
+                SystemBars()
+                App(
+                    theme, accent, units,
+                    setTheme = { scope.launch { settings.setTheme(it) } },
+                    setAccent = { scope.launch { settings.setAccent(it.key) } },
+                    setUnits = { scope.launch { settings.setUnits(it) } },
+                )
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        // Never leave the flash on when the app is closed
+        if (isFinishing && TorchController.on.value) TorchController.set(this, false)
+        super.onDestroy()
+    }
+
+    /** Transparent bars with icons that match the page. */
+    @Composable
+    private fun SystemBars() {
+        val dark = NTheme.colors.dark
+        val page = NTheme.colors.page.toArgb()
+        DisposableEffect(dark) {
+            val style = if (dark) SystemBarStyle.dark(page) else SystemBarStyle.light(page, page)
+            enableEdgeToEdge(style, style)
+            onDispose {}
+        }
+    }
+}
+
+@Composable
+private fun App(
+    theme: String,
+    accent: Accent,
+    units: String,
+    setTheme: (String) -> Unit,
+    setAccent: (Accent) -> Unit,
+    setUnits: (String) -> Unit,
+) {
+    val nav = remember { Nav() }
+    BackHandler(nav.canGoBack) { nav.back() }
+    val back = { nav.back() }
+    // Calm Nothing transition: a short fade with a small shift, no bounce
+    AnimatedContent(
+        targetState = nav.stack.toList(),
+        transitionSpec = {
+            val forward = targetState.size >= initialState.size
+            val dir = if (forward) 1 else -1
+            (fadeIn(tween(220, 60)) + slideInHorizontally(tween(300, easing = FastOutSlowInEasing)) { dir * it / 14 }) togetherWith
+                (fadeOut(tween(120)) + slideOutHorizontally(tween(300, easing = FastOutSlowInEasing)) { -dir * it / 14 })
+        },
+        contentKey = { it.last() to it.size },
+        label = "nav",
+    ) { stack ->
+        when (stack.last()) {
+            Route.Home -> HomeScreen(nav::open)
+            Route.Settings -> SettingsScreen(back, theme, accent, units, setTheme, setAccent, setUnits)
+            Route.Compass -> CompassScreen(back)
+            Route.Level -> LevelScreen(back)
+            Route.Light -> LightScreen(back)
+            Route.Sensors -> SensorsScreen(back)
+            Route.Ruler -> RulerScreen(back)
+            Route.Sound -> SoundScreen(back)
+            Route.Device -> DeviceScreen(back)
+            Route.Memory -> MemoryScreen(back)
+            Route.Battery -> BatteryScreen(back)
+            Route.Torch -> TorchScreen(back)
+            Route.Location -> LocationScreen(back, units == "metric")
+        }
+    }
+}
