@@ -65,6 +65,10 @@ android {
         // -Proborazzi.test.record=true writes the screenshots to app/build/outputs/roborazzi
         unitTests.all {
             it.systemProperty("roborazzi.test.record", providers.gradleProperty("roborazzi.test.record").orNull ?: "false")
+            // Robolectric downloads its Android jars at test time. Maven Central refuses these
+            // downloads from CI runners too often (rate limit), so they come from Google's mirror of it.
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2/")
+            it.systemProperty("robolectric.dependency.repo.id", "google-maven-central")
         }
     }
 }

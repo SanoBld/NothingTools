@@ -1,16 +1,11 @@
 name: Release
 
-# Publishing a version:
-#  1. Write a new "## vX.Y.Z" section at the top of CHANGELOG.md
-#  2. Push to master
-# This workflow sees a version without a tag, builds the signed APK, creates the tag and the
-# GitHub release (with the CHANGELOG section as notes) and syncs version.properties.
-# A version with a suffix (v0.3.0-beta) is published as a pre-release.
-# It can also be run by hand from the Actions tab.
+# Publishing a version (by hand only, never on a push):
+#  1. Write a new "## vX.Y.Z" section at the top of CHANGELOG.md and push it
+#  2. Actions tab > Release > Run workflow
+# It builds the signed APK, creates the tag and the GitHub release (with the CHANGELOG section as
+# notes) and syncs version.properties. A version with a suffix (v0.3.0-beta) is a pre-release.
 on:
-  push:
-    branches: [master, main]
-    paths: ['CHANGELOG.md']
   workflow_dispatch:
 
 permissions:

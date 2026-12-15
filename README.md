@@ -82,10 +82,10 @@ Kotlin, Jetpack Compose (foundation only, no Material components), Gradle 9, JDK
 
 ## Publish a version
 
-1. Add a `## vX.Y.Z` section at the top of [`CHANGELOG.md`](CHANGELOG.md).
-2. Push to `master`.
+1. Add a `## vX.Y.Z` section at the top of [`CHANGELOG.md`](CHANGELOG.md) and push it.
+2. In **Actions → Release → Run workflow**, start the release.
 
-The **Release** workflow builds the signed APK, creates the tag and the GitHub release with that section as notes, and updates `version.properties`. A version like `v0.3.0-beta` is published as a pre-release.
+Nothing is published on a push: the **Build** workflow only tests and keeps the APKs as an artifact of the run. The **Release** workflow builds the signed APK, creates the tag and the GitHub release with that section as notes, and updates `version.properties`. A version like `v0.3.0-beta` is published as a pre-release.
 
 To sign with your own key, add these secrets to the repository: `NT_KEYSTORE_BASE64` (the `.jks` in base64), `NT_KEYSTORE_PASSWORD`, `NT_KEY_ALIAS`, `NT_KEY_PASSWORD`. Without them the APK is signed with the debug key. Keep the same key between versions, or Android will refuse the update.
 
@@ -107,4 +107,4 @@ Les capteurs, le GPS et le micro ne tournent que quand leur écran est affiché.
 
 [**Télécharger l'APK**](https://github.com/SanoBld/NothingTools/releases/latest/download/NothingTools.apk) · Android 8.0 ou plus récent.
 
-**Publier une version :** ajouter une section `## vX.Y.Z` en haut de `CHANGELOG.md`, puis pousser sur `master`. Le reste se fait tout seul.
+**Publier une version :** ajouter une section `## vX.Y.Z` en haut de `CHANGELOG.md` et pousser, puis lancer **Actions → Release → Run workflow**. Rien n'est publié automatiquement.

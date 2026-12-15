@@ -1,6 +1,6 @@
 # Changelog
 
-To publish a version: add a `## vX.Y.Z` section at the top, then push. The release is created by itself.
+To publish a version: add a `## vX.Y.Z` section at the top and push, then run Actions > Release > Run workflow.
 
 ## v0.3.0
 
