@@ -104,9 +104,11 @@ fun NToolPage(
     title: String,
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
+    background: androidx.compose.ui.graphics.Color = NTheme.colors.page,
+    contentColor: androidx.compose.ui.graphics.Color = NTheme.colors.ink,
     content: @Composable () -> Unit,
 ) {
-    PageSurface {
+    PageSurface(background, contentColor) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Spacer(Modifier.height(14.dp))
             Box(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp)) {
@@ -122,8 +124,12 @@ fun NToolPage(
 
 /** The page background, with the content colour for its children. */
 @Composable
-fun PageSurface(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().background(NTheme.colors.page)) {
-        CompositionLocalProvider(LocalContent provides NTheme.colors.ink) { content() }
+fun PageSurface(
+    background: androidx.compose.ui.graphics.Color = NTheme.colors.page,
+    contentColor: androidx.compose.ui.graphics.Color = NTheme.colors.ink,
+    content: @Composable () -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(background)) {
+        CompositionLocalProvider(LocalContent provides contentColor) { content() }
     }
 }

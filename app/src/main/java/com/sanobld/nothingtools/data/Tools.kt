@@ -46,3 +46,21 @@ enum class Tool(val route: Route, @StringRes val title: Int, val icon: ImageVect
     Location(Route.Location, R.string.tool_location, Icons.Outlined.LocationOn, Category.Utilities),
     Torch(Route.Torch, R.string.tool_torch, Icons.Outlined.FlashlightOn, Category.Utilities),
 }
+
+/** True when this phone can run the tool (its sensor or hardware exists). Tools without a sensor are always available. */
+fun Tool.isAvailable(ctx: android.content.Context): Boolean {
+    if (com.sanobld.nothingtools.sensors.Demo.on) return true
+    val sm = ctx.getSystemService(android.content.Context.SENSOR_SERVICE) as android.hardware.SensorManager
+    fun has(type: Int) = sm.getDefaultSensor(type) != null
+    return when (this) {
+        Tool.Compass -> has(android.hardware.Sensor.TYPE_ROTATION_VECTOR) ||
+            (has(android.hardware.Sensor.TYPE_ACCELEROMETER) && has(android.hardware.Sensor.TYPE_MAGNETIC_FIELD))
+        Tool.Level, Tool.Accelerometer -> has(android.hardware.Sensor.TYPE_ACCELEROMETER)
+        Tool.Gyroscope -> has(android.hardware.Sensor.TYPE_GYROSCOPE)
+        Tool.Barometer -> has(android.hardware.Sensor.TYPE_PRESSURE)
+        Tool.Proximity -> has(android.hardware.Sensor.TYPE_PROXIMITY)
+        Tool.Light -> has(android.hardware.Sensor.TYPE_LIGHT)
+        Tool.Torch -> TorchController.available(ctx)
+        else -> true
+    }
+}

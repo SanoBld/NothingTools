@@ -83,6 +83,7 @@ import com.sanobld.nothingtools.ui.theme.NShape
 import com.sanobld.nothingtools.ui.theme.NTheme
 import com.sanobld.nothingtools.ui.theme.rememberHaptics
 import com.sanobld.nothingtools.data.Tool
+import com.sanobld.nothingtools.data.isAvailable
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -94,7 +95,7 @@ import kotlin.math.sqrt
  * The level has no live widget: held in the hand, the phone is never flat, so it would show nothing useful.
  */
 @Composable
-fun HomeScreen(open: (Route) -> Unit) {
+fun HomeScreen(open: (Route) -> Unit, showUnavailable: Boolean = false) {
     val ctx = LocalContext.current
     val device = remember { deviceName(ctx) }
     val gap = 10.dp
@@ -110,42 +111,37 @@ fun HomeScreen(open: (Route) -> Unit) {
             NText(stringResource(R.string.home_title), NTheme.type.dotTitle, Modifier.padding(start = 4.dp, top = 4.dp))
             NText(device, NTheme.type.body, Modifier.padding(start = 4.dp, top = 6.dp, bottom = 22.dp), color = NTheme.colors.text2)
 
-            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                CompassWidget(Modifier.weight(1f), settled) { open(Route.Compass) }
-                AccelWidget(Modifier.weight(1f), settled) { open(Route.Accelerometer) }
-            }
-            Spacer(Modifier.height(gap))
-            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                TorchWidget(Modifier.weight(1f)) { open(Route.Torch) }
-                SoundWidget(Modifier.weight(1f)) { open(Route.Sound) }
-            }
-            Spacer(Modifier.height(gap))
+            // A tool whose sensor this phone lacks is left out (Settings can show it anyway)
+            fun shown(t: Tool) = showUnavailable || t.isAvailable(ctx)
+            Rows(listOfNotNull(
+                slot(shown(Tool.Compass)) { m -> CompassWidget(m, settled) { open(Route.Compass) } },
+                slot(shown(Tool.Accelerometer)) { m -> AccelWidget(m, settled) { open(Route.Accelerometer) } },
+            ), 2, gap)
+            Rows(listOfNotNull(
+                slot(shown(Tool.Torch)) { m -> TorchWidget(m) { open(Route.Torch) } },
+                slot(true) { m -> SoundWidget(m) { open(Route.Sound) } },
+            ), 2, gap)
             PillWidget(Tool.Location, stringResource(R.string.lat_lon), "GPS") { open(Route.Location) }
             Spacer(Modifier.height(gap))
             MemoryWidget { open(Route.Memory) }
             Spacer(Modifier.height(gap))
             BatteryWide { open(Route.Battery) }
             Spacer(Modifier.height(gap))
-            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                LightWidget(Modifier.weight(1f), settled) { open(Route.Light) }
-                TempWidget(Modifier.weight(1f)) { open(Route.Device) }
-            }
-            Spacer(Modifier.height(gap))
-            // Tools without a live value: small circles
-            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                val dm = ctx.resources.displayMetrics
-                val n = remember { ctx.sensorManager().getSensorList(Sensor.TYPE_ALL).size }
-                CircleWidget(Tool.Level, null, Modifier.weight(1f)) { open(Route.Level) }
-                CircleWidget(Tool.Ruler, "%.0f".format(dm.heightPixels / dm.ydpi * 2.54f), Modifier.weight(1f)) { open(Route.Ruler) }
-                CircleWidget(Tool.Sensors, "$n", Modifier.weight(1f)) { open(Route.Sensors) }
-            }
-            Spacer(Modifier.height(gap))
-            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                CircleWidget(Tool.Gyroscope, null, Modifier.weight(1f)) { open(Route.Gyroscope) }
-                CircleWidget(Tool.Barometer, null, Modifier.weight(1f)) { open(Route.Barometer) }
-                CircleWidget(Tool.Proximity, null, Modifier.weight(1f)) { open(Route.Proximity) }
-            }
-            Spacer(Modifier.height(gap))
+            Rows(listOfNotNull(
+                slot(shown(Tool.Light)) { m -> LightWidget(m, settled) { open(Route.Light) } },
+                slot(true) { m -> TempWidget(m) { open(Route.Device) } },
+            ), 2, gap)
+            // Tools without a live value: small circles, three by row
+            val dm = ctx.resources.displayMetrics
+            val n = remember { ctx.sensorManager().getSensorList(Sensor.TYPE_ALL).size }
+            Rows(listOfNotNull(
+                slot(shown(Tool.Level)) { m -> CircleWidget(Tool.Level, null, m) { open(Route.Level) } },
+                slot(true) { m -> CircleWidget(Tool.Ruler, "%.0f".format(dm.heightPixels / dm.ydpi * 2.54f), m) { open(Route.Ruler) } },
+                slot(true) { m -> CircleWidget(Tool.Sensors, "$n", m) { open(Route.Sensors) } },
+                slot(shown(Tool.Gyroscope)) { m -> CircleWidget(Tool.Gyroscope, null, m) { open(Route.Gyroscope) } },
+                slot(shown(Tool.Barometer)) { m -> CircleWidget(Tool.Barometer, null, m) { open(Route.Barometer) } },
+                slot(shown(Tool.Proximity)) { m -> CircleWidget(Tool.Proximity, null, m) { open(Route.Proximity) } },
+            ), 3, gap)
             PillWidget(Tool.Device, device, "A" + android.os.Build.VERSION.RELEASE) { open(Route.Device) }
             Spacer(Modifier.height(28.dp))
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -155,6 +151,22 @@ fun HomeScreen(open: (Route) -> Unit) {
 }
 
 // ── Widget shapes ────────────────────────────────────────────────────────────
+
+private typealias WidgetSlot = @Composable (Modifier) -> Unit
+
+private fun slot(show: Boolean, content: WidgetSlot): WidgetSlot? = if (show) content else null
+
+/** Widgets in rows of [perRow]; a last row that is not full keeps the size of the others. */
+@Composable
+private fun Rows(items: List<WidgetSlot>, perRow: Int, gap: androidx.compose.ui.unit.Dp) {
+    items.chunked(perRow).forEach { row ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            row.forEach { it(Modifier.weight(1f)) }
+            repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+        Spacer(Modifier.height(gap))
+    }
+}
 
 /** Base of every widget: shape, colour, press, label for screen readers. */
 @Composable

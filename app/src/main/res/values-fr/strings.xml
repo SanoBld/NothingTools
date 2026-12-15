@@ -22,6 +22,9 @@
     <string name="baro_hint">Altitude déduite de la pression, avec une référence de 1013 hPa au niveau de la mer.</string>
     <string name="prox_near">PROCHE</string>
     <string name="prox_far">LOIN</string>
+    <string name="settings_tools">Outils</string>
+    <string name="show_unavailable">Afficher les outils indisponibles</string>
+    <string name="show_unavailable_sub">Outils dont le capteur n\'existe pas sur ce téléphone</string>
     <string name="tool_light">Luxmètre</string>
     <string name="tool_sensors">Capteurs</string>
     <string name="tool_ruler">Règle</string>

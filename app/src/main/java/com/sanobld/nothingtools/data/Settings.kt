@@ -15,6 +15,7 @@ class Settings(private val context: Context) {
     private val themeKey = stringPreferencesKey("theme")
     private val hapticsKey = booleanPreferencesKey("haptics")
     private val unitsKey = stringPreferencesKey("units")
+    private val showAllKey = booleanPreferencesKey("show_unavailable")
 
     /** "system", "light" or "dark". */
     val theme: Flow<String> = context.store.data.map { it[themeKey] ?: "system" }
@@ -23,6 +24,10 @@ class Settings(private val context: Context) {
     /** "metric" or "imperial". */
     val units: Flow<String> = context.store.data.map { it[unitsKey] ?: "metric" }
 
+    /** Show the tools whose sensor this phone does not have (hidden by default). */
+    val showUnavailable: Flow<Boolean> = context.store.data.map { it[showAllKey] ?: false }
+
+    suspend fun setShowUnavailable(v: Boolean) = context.store.edit { it[showAllKey] = v }
     suspend fun setTheme(v: String) = context.store.edit { it[themeKey] = v }
     suspend fun setHaptics(v: Boolean) = context.store.edit { it[hapticsKey] = v }
     suspend fun setUnits(v: String) = context.store.edit { it[unitsKey] = v }

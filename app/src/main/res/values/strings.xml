@@ -23,6 +23,9 @@
     <string name="baro_hint">Altitude from the pressure, with a sea-level reference of 1013 hPa.</string>
     <string name="prox_near">NEAR</string>
     <string name="prox_far">FAR</string>
+    <string name="settings_tools">Tools</string>
+    <string name="show_unavailable">Show unavailable tools</string>
+    <string name="show_unavailable_sub">Tools whose sensor this phone does not have</string>
     <string name="tool_light">Light meter</string>
     <string name="tool_sensors">Sensors</string>
     <string name="tool_ruler">Ruler</string>

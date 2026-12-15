@@ -10,7 +10,10 @@ To publish a version: add a `## vX.Y.Z` section at the top and push, then run Ac
 - Battery moved lower on the home screen, as a wide card under the memory
 
 ### Changed
-- "North reached" and "level reached" no longer use a spreading red wave: the dial now blinks twice, sharp on and off like a Glyph light, and the ticks around north stay red
+- "North reached" and "level reached": the whole screen turns red (and what is drawn on it turns white) instead of a red wave
+- Graphs are made of dots, like the sound meter
+- Tools whose sensor the phone lacks are hidden from the home screen; Settings > Tools can show them again
+- Accelerometer shows the speed in km/h (or mph), measured by GPS
 - Level: no more automatic mode, choose Surface or Edge with the switch at the bottom
 - Every choice (north type, level mode, units, decoders…) is a sliding switch you can tap or drag
 - The status bar (clock, battery) stays visible on every tool and titles sit lower, clear of the camera cut-out

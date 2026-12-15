@@ -144,6 +144,8 @@ fun SettingsScreen(
     setTheme: (String) -> Unit,
     setHaptics: (Boolean) -> Unit,
     setUnits: (String) -> Unit,
+    showUnavailable: Boolean = false,
+    setShowUnavailable: (Boolean) -> Unit = {},
 ) {
     val ctx = LocalContext.current
     val c = NTheme.colors
@@ -194,6 +196,19 @@ fun SettingsScreen(
                 NGroup {
                     listOf("metric" to R.string.units_metric, "imperial" to R.string.units_imperial).forEach { (k, label) ->
                         item { NRow(stringResource(label), onClick = { setUnits(k) }, trailing = { NRadio(units == k) }) }
+                    }
+                }
+            }
+        }
+        item { PageColumn { NSection(stringResource(R.string.settings_tools)) } }
+        item {
+            PageColumn {
+                NGroup {
+                    item {
+                        NRow(
+                            stringResource(R.string.show_unavailable), subtitle = stringResource(R.string.show_unavailable_sub),
+                            onClick = { setShowUnavailable(!showUnavailable) }, trailing = { NSwitch(showUnavailable, setShowUnavailable) },
+                        )
                     }
                 }
             }

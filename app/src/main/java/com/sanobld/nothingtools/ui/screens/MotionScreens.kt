@@ -78,7 +78,7 @@ private fun AxesGraph(x: Float, y: Float, z: Float, modifier: Modifier = Modifie
     val hx = rememberHistory(x, 120, 80)
     val hy = rememberHistory(y, 120, 80)
     val hz = rememberHistory(z, 120, 80)
-    NCard(modifier.fillMaxWidth().height(140.dp)) {
+    NCard(modifier.fillMaxWidth().height(120.dp)) {
         LineGraph(listOf(hx.values, hy.values, hz.values), List(3) { axisColor(it) }, c.accent, Modifier.fillMaxSize())
     }
 }
@@ -90,7 +90,7 @@ private fun AxesGraph(x: Float, y: Float, z: Float, modifier: Modifier = Modifie
  * force in g, the three axes, and a graph. The switch at the bottom hides gravity to show only motion.
  */
 @Composable
-fun AccelerometerScreen(onBack: () -> Unit) {
+fun AccelerometerScreen(onBack: () -> Unit, metric: Boolean = true) {
     val c = NTheme.colors
     var mode by rememberSaveable { mutableIntStateOf(0) }
     val hasLinear = hasSensor(Sensor.TYPE_LINEAR_ACCELERATION)
@@ -103,6 +103,16 @@ fun AccelerometerScreen(onBack: () -> Unit) {
     var peak by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(total, mode) { if (total > peak) peak = total }
     LaunchedEffect(mode) { peak = 0f }
+    // Speed comes from the GPS: an accelerometer alone cannot tell how fast you go (the error adds up)
+    val perm = com.sanobld.nothingtools.ui.components.rememberPermission(
+        android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION,
+    )
+    LaunchedEffect(Unit) { if (!perm.granted) perm.request() }
+    val fix by com.sanobld.nothingtools.data.rememberFix(perm.granted)
+    val loc = fix.location
+    val ms = if (loc != null && loc.hasSpeed()) loc.speed else null
+    val speed = ms?.let { if (metric) it * 3.6f else it * 2.23694f }
+    val shownSpeed by rememberPaced(speed, 500)
     val shownTotal by rememberPaced(total, 120)
     val shown by rememberPaced(v, 120)
 
@@ -110,7 +120,7 @@ fun AccelerometerScreen(onBack: () -> Unit) {
         if (!hasSensor(Sensor.TYPE_ACCELEROMETER)) { NoSensor(); return@NToolPage }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(0.25f))
-            Canvas(Modifier.fillMaxWidth(0.62f).aspectRatio(1f)) { tiltDots(c.ink, c.text3, t[0], t[1], 9) }
+            Canvas(Modifier.fillMaxWidth(0.5f).aspectRatio(1f)) { tiltDots(c.ink, c.text3, t[0], t[1], 9) }
             Gap(12.dp)
             BigValue("%.2f".format(shownTotal), "g")
             Spacer(Modifier.weight(0.2f))
@@ -119,7 +129,10 @@ fun AccelerometerScreen(onBack: () -> Unit) {
                 Gap(8.dp)
                 AxesGraph(v[0], v[1], v[2])
                 Gap(8.dp)
-                StatPair(stringResource(R.string.accel_total) to "%.2f m/s²".format(shownTotal * G), stringResource(R.string.accel_peak) to "%.2f g".format(peak))
+                StatPair(
+                    stringResource(R.string.speed) to (shownSpeed?.let { "${it.roundToInt()} ${if (metric) "km/h" else "mph"}" } ?: "--"),
+                    stringResource(R.string.accel_peak) to "%.2f g".format(peak),
+                )
             }
             Spacer(Modifier.weight(0.4f))
             if (hasLinear) NModeTabs(listOf(stringResource(R.string.accel_gravity), stringResource(R.string.accel_motion)), mode, { mode = it })

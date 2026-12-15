@@ -81,7 +81,6 @@ import com.sanobld.nothingtools.ui.components.PageColumn
 import com.sanobld.nothingtools.ui.components.PermissionCard
 import com.sanobld.nothingtools.ui.components.StatPair
 import com.sanobld.nothingtools.ui.components.rememberPermission
-import com.sanobld.nothingtools.ui.components.rememberBlink
 import com.sanobld.nothingtools.ui.components.tickRing
 import com.sanobld.nothingtools.ui.theme.NDot
 import com.sanobld.nothingtools.ui.theme.NTheme
@@ -112,7 +111,7 @@ private fun angleTo(a: Float, b: Float): Float { val d = abs((a - b + 540f) % 36
 /**
  * Compass over the whole screen, in the style of the Glyph timer. The ring turns with the phone, the
  * red dot is north. Vibrations: a light tick every 15°, a tap on east, south and west, and a strong
- * double knock when north is reached, with two sharp red blinks of the ring, the top mark in red and "NORTH" written.
+ * double knock when north is reached, the whole screen turns red and "NORTH" is written.
  * Held up like a camera, it gives the direction of the back of the phone.
  */
 @Composable
@@ -126,7 +125,6 @@ fun CompassScreen(onBack: () -> Unit) {
     val field by rememberSensorValues(Sensor.TYPE_MAGNETIC_FIELD)
     val names = stringArrayResource(R.array.cardinals).toList()
     val measurer = rememberTextMeasurer()
-    val blink = rememberBlink()
 
     val declination = fix.location?.let {
         GeomagneticField(it.latitude.toFloat(), it.longitude.toFloat(), it.altitude.toFloat(), System.currentTimeMillis()).declination
@@ -144,7 +142,7 @@ fun CompassScreen(onBack: () -> Unit) {
         while (isActive) {
             val d = currentDeg
             val n = angleTo(d, 0f)
-            if (!atNorth && n < 2.5f) { atNorth = true; haptics.landmark(); blink.trigger() }
+            if (!atNorth && n < 2.5f) { atNorth = true; haptics.landmark() }
             else if (atNorth && n > 7f) atNorth = false
             // East, south, west
             val card = listOf(90f, 180f, 270f).indexOfFirst { angleTo(d, it) < 2.5f }
@@ -157,35 +155,32 @@ fun CompassScreen(onBack: () -> Unit) {
             delay(16)
         }
     }
-    // Nothing signals with sharp on/off states, never with fades or waves
-    val northInk = if (atNorth) c.accent else c.ink
+    // North reached: the whole screen turns red, and what is drawn on it turns white so it stays readable
+    val fg = if (atNorth) c.onAccent else c.ink
+    val dim = if (atNorth) c.onAccent.copy(alpha = 0.75f) else c.text2
+    val faint = if (atNorth) c.onAccent.copy(alpha = 0.4f) else c.text3
 
-    NToolPage(stringResource(R.string.tool_compass), onBack) {
+    NToolPage(stringResource(R.string.tool_compass), onBack, background = if (atNorth) c.accent else c.page, contentColor = fg) {
         if (!heading.available.value) { NoSensor(); return@NToolPage }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(0.4f))
             Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp).aspectRatio(1f), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.fillMaxSize()) {
                     val r = min(size.width, size.height) / 2f
-                    // North reached: the whole ring blinks twice in red, then the ticks around north stay red
-                    tickRing(
-                        if (blink.on) c.accent else c.text3, if (blink.on) c.accent else c.text2,
-                        count = 72, major = 6, rotation = -deg,
-                        accent = c.accent, accentWithin = if (atNorth) 5f else -1f,
-                    )
+                    tickRing(faint, dim, count = 72, major = 6, rotation = -deg)
                     listOf(0f to names[0], 90f to names[2], 180f to names[4], 270f to names[6]).forEach { (a, label) ->
                         val rad = Math.toRadians((a - deg - 90f).toDouble())
                         val p = Offset(center.x + r * 0.76f * cos(rad).toFloat(), center.y + r * 0.76f * sin(rad).toFloat())
-                        drawLabel(measurer, label, p, if (a == 0f) c.accent else c.text2, 22.sp)
+                        drawLabel(measurer, label, p, if (a == 0f) (if (atNorth) fg else c.accent) else dim, 22.sp)
                     }
-                    rotate(-deg) { drawCircle(c.accent, (if (atNorth) 9 else 7).dp.toPx(), Offset(center.x, center.y - r * 0.88f)) }
+                    rotate(-deg) { drawCircle(if (atNorth) fg else c.accent, (if (atNorth) 9 else 7).dp.toPx(), Offset(center.x, center.y - r * 0.88f)) }
                     // Fixed mark at the top: red when it points north
-                    drawLine(northInk, Offset(center.x, 0f), Offset(center.x, r * 0.14f), 3.5.dp.toPx(), cap = StrokeCap.Round)
+                    drawLine(fg, Offset(center.x, 0f), Offset(center.x, r * 0.14f), 3.5.dp.toPx(), cap = StrokeCap.Round)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    NText("${shown.roundToInt() % 360}°", NTheme.type.dotHuge, color = northInk)
-                    if (atNorth) NText(stringResource(R.string.north_reached), NTheme.type.dotSmall, color = c.accent)
-                    else NText(cardinal(shown, names), NTheme.type.dotSmall, color = c.text2)
+                    NText("${shown.roundToInt() % 360}°", NTheme.type.dotHuge, color = fg)
+                    if (atNorth) NText(stringResource(R.string.north_reached), NTheme.type.dotSmall, color = fg)
+                    else NText(cardinal(shown, names), NTheme.type.dotSmall, color = dim)
                 }
             }
             Spacer(Modifier.weight(0.3f))
@@ -209,7 +204,7 @@ fun CompassScreen(onBack: () -> Unit) {
                     heading.upright.value -> R.string.compass_upright
                     else -> null
                 }
-                if (hint != null) NText(stringResource(hint), NTheme.type.caption, Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp), color = c.text2)
+                if (hint != null) NText(stringResource(hint), NTheme.type.caption, Modifier.fillMaxWidth().padding(top = 10.dp, start = 4.dp), color = dim)
             }
             Gap(16.dp)
         }
@@ -224,48 +219,48 @@ private fun DrawScope.drawLabel(m: TextMeasurer, text: String, at: Offset, color
 // ── Level ────────────────────────────────────────────────────────────────────
 
 /**
- * Bubble level over the whole screen. The mode is chosen with the sliding switch at the bottom: Surface
- * is a bubble for a table, Edge is a line for a wall. When level: the bubble turns to ink, the dial
- * blinks twice, "LEVEL" is written and the phone gives a firm vibration.
+ * Bubble level over the whole screen. The mode is chosen with the sliding switch at the bottom:
+ * Surface is a bubble for a table, Edge is a line for a wall. When level, the phone gives a firm
+ * vibration, "LEVEL" is written and the whole screen turns red (what is drawn on it turns white).
  */
 @Composable
 fun LevelScreen(onBack: () -> Unit) {
     val c = NTheme.colors
     val haptics = rememberHaptics()
     val g by rememberSensorValues(Sensor.TYPE_ACCELEROMETER, SensorManager.SENSOR_DELAY_GAME)
-    // The mode is picked by hand with the switch at the bottom (no automatic change)
     var mode by rememberSaveable { mutableIntStateOf(0) }
-    val blink = rememberBlink()
     val fx = remember { AdaptiveFilter(0.12f, 6f) }
     val fy = remember { AdaptiveFilter(0.12f, 6f) }
     val fz = remember { AdaptiveFilter(0.12f, 6f) }
+    val has = hasSensor(Sensor.TYPE_ACCELEROMETER)
 
-    NToolPage(stringResource(R.string.tool_level), onBack) {
-        if (!hasSensor(Sensor.TYPE_ACCELEROMETER)) { NoSensor(); return@NToolPage }
-        val raw = g ?: floatArrayOf(0f, 0f, 9.81f)
-        val v = remember(raw) { floatArrayOf(fx.push(raw[0]), fy.push(raw[1]), fz.push(raw[2])) }
-        val ax = Math.toDegrees(atan2(v[0].toDouble(), sqrt((v[1] * v[1] + v[2] * v[2]).toDouble()))).toFloat()
-        val ay = Math.toDegrees(atan2(v[1].toDouble(), sqrt((v[0] * v[0] + v[2] * v[2]).toDouble()))).toFloat()
-        val edge = Math.toDegrees(atan2(v[0].toDouble(), v[1].toDouble())).toFloat().let { e ->
-            // The nearest of the 4 sides: 0, 90, 180, -90 all count as level
-            val q = (e / 90f).roundToInt() * 90f; e - q
-        }
-        val stiff = spring<Float>(dampingRatio = 0.82f, stiffness = 240f)
-        val sx by animateFloatAsState(ax, stiff, label = "sx")
-        val sy by animateFloatAsState(ay, stiff, label = "sy")
-        val se by animateFloatAsState(edge, stiff, label = "se")
-        val off = if (mode == 0) maxOf(abs(ax), abs(ay)) else abs(edge)
-        var level by remember { mutableStateOf(false) }
-        LaunchedEffect(off < 0.5f, off > 1.2f) {
-            if (!level && off < 0.5f) { level = true; haptics.confirm(); blink.trigger() }
-            else if (level && off > 1.2f) level = false
-        }
-        val bubble = if (level) c.ink else c.accent
-        val label = if (level) 1f else 0f
-        val shownX by rememberPaced(abs(sx), 100)
-        val shownY by rememberPaced(abs(sy), 100)
-        val shownE by rememberPaced(abs(se), 100)
+    val raw = g ?: floatArrayOf(0f, 0f, 9.81f)
+    val v = remember(raw) { floatArrayOf(fx.push(raw[0]), fy.push(raw[1]), fz.push(raw[2])) }
+    val ax = Math.toDegrees(atan2(v[0].toDouble(), sqrt((v[1] * v[1] + v[2] * v[2]).toDouble()))).toFloat()
+    val ay = Math.toDegrees(atan2(v[1].toDouble(), sqrt((v[0] * v[0] + v[2] * v[2]).toDouble()))).toFloat()
+    val edge = Math.toDegrees(atan2(v[0].toDouble(), v[1].toDouble())).toFloat().let { e ->
+        // The nearest of the 4 sides: 0, 90, 180, -90 all count as level
+        val q = (e / 90f).roundToInt() * 90f; e - q
+    }
+    val stiff = spring<Float>(dampingRatio = 0.82f, stiffness = 240f)
+    val sx by animateFloatAsState(ax, stiff, label = "sx")
+    val sy by animateFloatAsState(ay, stiff, label = "sy")
+    val se by animateFloatAsState(edge, stiff, label = "se")
+    val off = if (mode == 0) maxOf(abs(ax), abs(ay)) else abs(edge)
+    var level by remember { mutableStateOf(false) }
+    LaunchedEffect(off < 0.5f, off > 1.2f) {
+        if (!level && off < 0.5f) { level = true; haptics.confirm() }
+        else if (level && off > 1.2f) level = false
+    }
+    val fg = if (level) c.onAccent else c.ink
+    val dim = if (level) c.onAccent.copy(alpha = 0.75f) else c.text2
+    val faint = if (level) c.onAccent.copy(alpha = 0.4f) else c.text3
+    val shownX by rememberPaced(abs(sx), 100)
+    val shownY by rememberPaced(abs(sy), 100)
+    val shownE by rememberPaced(abs(se), 100)
 
+    NToolPage(stringResource(R.string.tool_level), onBack, background = if (level) c.accent else c.page, contentColor = fg) {
+        if (!has) { NoSensor(); return@NToolPage }
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(0.3f))
             Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp).aspectRatio(1f), contentAlignment = Alignment.Center) {
@@ -275,19 +270,18 @@ fun LevelScreen(onBack: () -> Unit) {
                         drawCircle(c.card, r)
                         circleDots(c.text3, r)
                         drawCircle(if (level) c.ink else c.text2, r * 0.17f, style = Stroke(1.5.dp.toPx()))
-                        // Level reached: the edge of the dial blinks twice, sharp on and off
-                        if (blink.on) drawCircle(c.ink, r - 1.5.dp.toPx(), style = Stroke(3.dp.toPx()))
                         val k = (r * 0.8f) / 25f
                         val bx = (-sx * k).coerceIn(-r * 0.8f, r * 0.8f)
                         val by = (sy * k).coerceIn(-r * 0.8f, r * 0.8f)
-                        drawCircle(bubble, r * 0.13f, Offset(center.x + bx, center.y + by))
+                        drawCircle(if (level) c.ink else c.accent, r * 0.13f, Offset(center.x + bx, center.y + by))
                     } else {
-                        tickRing(if (blink.on) c.ink else c.text3, if (blink.on) c.ink else c.text2, count = 72, major = 18)
+                        tickRing(faint, dim, count = 72, major = 18)
+                        val line = if (level) c.onAccent else c.accent
                         rotate(-se) {
-                            drawLine(bubble, Offset(center.x - r * 0.86f, center.y), Offset(center.x + r * 0.86f, center.y), 5.dp.toPx(), cap = StrokeCap.Round)
-                            drawCircle(bubble, 8.dp.toPx(), center)
+                            drawLine(line, Offset(center.x - r * 0.86f, center.y), Offset(center.x + r * 0.86f, center.y), 5.dp.toPx(), cap = StrokeCap.Round)
+                            drawCircle(line, 8.dp.toPx(), center)
                         }
-                        drawLine(c.text3, Offset(center.x - r, center.y), Offset(center.x + r, center.y), 1.dp.toPx())
+                        drawLine(faint, Offset(center.x - r, center.y), Offset(center.x + r, center.y), 1.dp.toPx())
                     }
                 }
                 if (mode == 1) {
@@ -298,7 +292,7 @@ fun LevelScreen(onBack: () -> Unit) {
             }
             Gap(10.dp)
             Box(contentAlignment = Alignment.Center) {
-                NText(stringResource(R.string.level_reached), NTheme.type.dotSmall, Modifier.alpha(label))
+                NText(stringResource(R.string.level_reached), NTheme.type.dotSmall, Modifier.alpha(if (level) 1f else 0f))
             }
             Gap(10.dp)
             if (mode == 0) PageColumn { StatPair("X" to "%.1f°".format(shownX), "Y" to "%.1f°".format(shownY)) }
@@ -391,32 +385,42 @@ fun rememberHistory(value: Float, count: Int, periodMs: Long): History {
     return h
 }
 
-/** Lines of several series on a shared scale, newest on the right, with a dot on the last value. */
+/**
+ * Graph made of dots, as the sound meter: a faint grid of dots and the last values lit, newest on
+ * the right. One series fills its columns from the bottom (the newest column in red); several
+ * series (the axes) each light one dot per column in their own colour.
+ */
 @Composable
 fun LineGraph(series: List<List<Float>>, colors: List<Color>, dot: Color, modifier: Modifier) {
+    val off = NTheme.colors.text3.copy(alpha = 0.5f)
     Canvas(modifier) {
         val all = series.flatten().filter { !it.isNaN() }
-        if (all.size < 2) return@Canvas
+        if (all.isEmpty()) return@Canvas
         var lo = all.min()
         var hi = all.max()
         if (hi - lo < 1e-3f) { lo -= 0.5f; hi += 0.5f }
-        val pad = (hi - lo) * 0.12f
+        val pad = (hi - lo) * 0.1f
         lo -= pad; hi += pad
-        // Faint middle line
-        drawLine(Color.Gray.copy(alpha = 0.18f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 1.dp.toPx())
+        val cols = 36
+        val step = size.width / cols
+        val rows = (size.height / step).toInt().coerceAtLeast(3)
+        val dy = size.height / rows
+        val radius = kotlin.math.min(step, dy) * 0.3f
+        for (i in 0 until cols) for (j in 0 until rows) drawCircle(off, radius, Offset(step * (i + 0.5f), size.height - dy * (j + 0.5f)))
         series.forEachIndexed { si, s ->
             val n = s.size
-            val path = Path()
-            var started = false
-            var last: Offset? = null
-            s.forEachIndexed { i, y ->
-                if (y.isNaN()) return@forEachIndexed
-                val p = Offset(size.width * i / (n - 1).coerceAtLeast(1), size.height * (1f - (y - lo) / (hi - lo)))
-                if (!started) { path.moveTo(p.x, p.y); started = true } else path.lineTo(p.x, p.y)
-                last = p
+            for (i in 0 until cols) {
+                val y = s.getOrNull(if (cols > 1) i * (n - 1) / (cols - 1) else 0) ?: continue
+                if (y.isNaN()) continue
+                val row = ((y - lo) / (hi - lo) * (rows - 1)).roundToInt().coerceIn(0, rows - 1)
+                val x = step * (i + 0.5f)
+                if (series.size == 1) {
+                    val color = if (i == cols - 1) dot else colors[0]
+                    for (j in 0..row) drawCircle(color, radius, Offset(x, size.height - dy * (j + 0.5f)))
+                } else {
+                    drawCircle(colors[si % colors.size], radius * 1.15f, Offset(x, size.height - dy * (row + 0.5f)))
+                }
             }
-            drawPath(path, colors[si % colors.size], style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-            if (si == 0) last?.let { drawCircle(dot, 4.dp.toPx(), it) }
         }
     }
 }

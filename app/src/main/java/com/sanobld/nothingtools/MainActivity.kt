@@ -59,14 +59,16 @@ class MainActivity : ComponentActivity() {
             val theme by settings.theme.collectAsStateWithLifecycle("system")
             val haptics by settings.haptics.collectAsStateWithLifecycle(true)
             val units by settings.units.collectAsStateWithLifecycle("metric")
+            val showAll by settings.showUnavailable.collectAsStateWithLifecycle(false)
             val scope = rememberCoroutineScope()
             NothingTheme(theme, haptics) {
                 SystemBars()
                 App(
-                    theme, haptics, units,
+                    theme, haptics, units, showAll,
                     setTheme = { scope.launch { settings.setTheme(it) } },
                     setHaptics = { scope.launch { settings.setHaptics(it) } },
                     setUnits = { scope.launch { settings.setUnits(it) } },
+                    setShowAll = { scope.launch { settings.setShowUnavailable(it) } },
                 )
             }
         }
@@ -97,9 +99,11 @@ private fun App(
     theme: String,
     haptics: Boolean,
     units: String,
+    showAll: Boolean,
     setTheme: (String) -> Unit,
     setHaptics: (Boolean) -> Unit,
     setUnits: (String) -> Unit,
+    setShowAll: (Boolean) -> Unit,
 ) {
     val nav = remember { Nav() }
     BackHandler(nav.canGoBack) { nav.back() }
@@ -117,11 +121,11 @@ private fun App(
         label = "nav",
     ) { stack ->
         when (stack.last()) {
-            Route.Home -> HomeScreen(nav::open)
-            Route.Settings -> SettingsScreen(back, theme, haptics, units, setTheme, setHaptics, setUnits)
+            Route.Home -> HomeScreen(nav::open, showAll)
+            Route.Settings -> SettingsScreen(back, theme, haptics, units, setTheme, setHaptics, setUnits, showAll, setShowAll)
             Route.Compass -> CompassScreen(back)
             Route.Level -> LevelScreen(back)
-            Route.Accelerometer -> AccelerometerScreen(back)
+            Route.Accelerometer -> AccelerometerScreen(back, units == "metric")
             Route.Gyroscope -> GyroscopeScreen(back)
             Route.Barometer -> BarometerScreen(back)
             Route.Proximity -> ProximityScreen(back)
