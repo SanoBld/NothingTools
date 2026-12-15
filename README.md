@@ -45,7 +45,8 @@ The home screen is a set of Nothing OS widgets (square, round and pill) that sho
 | ☼ | **Light meter** | Lux, dot gauge, min / max |
 | ⌖ | **Location** | Coordinates, altitude, speed, satellites, without Google services |
 | ⁂ | **Sensors** | Every sensor, a search field, a live page with a graph for each |
-| ▤ | **Phone · Memory · Battery** | Model, Android, chip, screen, RAM, storage, temperature, current, capacity |
+| ▤ | **About phone** | CPU cores live, temperatures, display, network, connectivity, cameras, codecs, memory, battery |
+| ✺ | **Glyph** | On Nothing phones, the Glyph lights as a second lamp (all on or breathing) |
 
 ## Screenshots
 
@@ -76,6 +77,8 @@ cd NothingTools
 ```
 
 Kotlin, Jetpack Compose (foundation only, no Material components), Gradle 9, JDK 17+.
+
+**Glyph lights:** Nothing's Glyph SDK may not be redistributed, so it is not in this repository. Run `sh scripts/glyph-sdk.sh` to download it into `app/libs/` (the CI does it). Without it the app builds the same, without the Glyph controls.
 
 ## Publish a version
 

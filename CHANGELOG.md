@@ -2,6 +2,26 @@
 
 To publish a version: add a `## vX.Y.Z` section at the top, then push. The release is created by itself.
 
+## v0.3.0
+
+### New
+- About phone, as in Device Info apps: processor (live frequency of each core), temperatures (battery, thermal status, chip sensors when Android allows it), display (HDR, rates, size), network (Wi-Fi signal, band, standard, IP, DNS, operator), connectivity (Wi-Fi 6/7, Bluetooth, NFC, UWB, 5G, infrared…), cameras (megapixels, aperture, focal length, stabilisation…) and codecs (decoders and encoders, hardware or software)
+- Glyph lights on Nothing phones, in the torch page: all on or breathing (Phone (3): the Glyph Matrix lit)
+- Sound meter right on the home screen: tap the widget to listen, hold to open the full meter
+- Temperature widget on the home screen
+- Language setting: system, English or French
+- Sensors: live graph that really scrolls (one line per axis), units, step sensors permission
+
+### Changed
+- Smarter vibrations: a light tick every 15°, a tap on east, south and west, and a strong double knock on north, with a red pulse and "NORTH" written
+- Compass works held up like a camera (direction of the back), with lower latency
+- Level: picks flat or edge by itself, pulse and "LEVEL" when it is level, faster bubble
+- Numbers change at a readable pace while dials move at full rate
+- Compass, level, light, sound, ruler and torch are full screen (status bar hidden)
+- Sound meter: ring that lights with the level, peak mark, last 12 seconds in dots, what the level sounds like
+- No live level on the home screen any more (held in the hand, the phone is never flat): it is a shortcut now
+- Home widgets start their sensor only once visible, after the page has settled
+
 ## v0.2.0
 
 ### New

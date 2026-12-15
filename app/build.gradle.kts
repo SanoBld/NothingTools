@@ -76,6 +76,8 @@ kotlin {
 }
 
 dependencies {
+    // Nothing Glyph SDK, when present in app/libs (downloaded by CI or scripts/glyph-sdk.sh)
+    implementation(fileTree("libs") { include("*.aar") })
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

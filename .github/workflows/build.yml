@@ -28,6 +28,10 @@ jobs:
       # gradlew must be executable, even if Git lost the flag
       - run: chmod +x gradlew
 
+      # Nothing Glyph SDK (not redistributable, so downloaded here; the app builds without it too)
+      - name: Glyph SDK
+        run: sh scripts/glyph-sdk.sh || echo "::warning::Glyph SDK not downloaded"
+
       # Release signing: optional. Add the secrets NT_KEYSTORE_BASE64, NT_KEYSTORE_PASSWORD,
       # NT_KEY_ALIAS and NT_KEY_PASSWORD to sign with your own key; without them the release APK
       # is signed with the debug key.

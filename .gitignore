@@ -9,3 +9,6 @@ local.properties
 captures/
 *.jks
 *.keystore
+
+# Nothing Glyph SDK: downloaded at build time, not redistributed (see README)
+app/libs/*.aar

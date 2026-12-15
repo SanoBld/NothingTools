@@ -7,6 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
@@ -28,13 +31,23 @@ fun DotBar(
     color: Color = NTheme.colors.ink,
     off: Color = NTheme.colors.text3,
     height: Dp = 10.dp,
+    animate: Boolean = false,
 ) {
+    // Animated: the value glides, and the dot at the edge fades in, so the gauge moves without steps
+    val f = if (animate) animateFloatAsState(fraction.coerceIn(0f, 1f), spring(dampingRatio = 1f, stiffness = 120f), label = "dots").value
+    else fraction.coerceIn(0f, 1f)
     Canvas(modifier.fillMaxWidth().height(height)) {
         val step = size.width / count
         val r = min(step * 0.36f, size.height / 2f)
-        val lit = (fraction.coerceIn(0f, 1f) * count).toInt()
+        val exact = f * count
+        val lit = exact.toInt()
         for (i in 0 until count) {
-            drawCircle(if (i < lit) color else off, r, Offset(step * (i + 0.5f), size.height / 2f))
+            val c = when {
+                i < lit -> color
+                i == lit && animate -> lerp(off, color, exact - lit)
+                else -> off
+            }
+            drawCircle(c, r, Offset(step * (i + 0.5f), size.height / 2f))
         }
     }
 }

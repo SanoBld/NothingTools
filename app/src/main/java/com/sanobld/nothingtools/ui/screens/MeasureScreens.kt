@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -63,6 +64,7 @@ import kotlin.math.sin
  */
 @Composable
 fun RulerScreen(onBack: () -> Unit) {
+    com.sanobld.nothingtools.sensors.Immersive()
     val ctx = LocalContext.current
     val c = NTheme.colors
     val haptics = rememberHaptics()
@@ -115,62 +117,118 @@ fun RulerScreen(onBack: () -> Unit) {
 
 // ── Sound meter ──────────────────────────────────────────────────────────────
 
+/** What a level sounds like, for the line under the number. */
+fun soundLabel(db: Float) = when {
+    db < 35 -> R.string.snd_quiet
+    db < 55 -> R.string.snd_room
+    db < 70 -> R.string.snd_talk
+    db < 85 -> R.string.snd_street
+    else -> R.string.snd_loud
+}
+
 /**
- * Sound meter in the style of the Nothing Recorder: the level in the dot matrix, a tick ring whose
- * ticks light up with the level, and the big accent button in the middle to start and stop.
+ * Sound meter in the style of the Nothing Recorder, over the whole screen: the level in the dot
+ * matrix (5 times a second), a ring of ticks that light up with a red peak mark, the start button in
+ * the middle, and the last 12 seconds as columns of dots.
  */
 @Composable
 fun SoundScreen(onBack: () -> Unit) {
+    com.sanobld.nothingtools.sensors.Immersive()
     val c = NTheme.colors
     val haptics = rememberHaptics()
     val perm = rememberPermission(Manifest.permission.RECORD_AUDIO)
-    var running by remember { mutableStateOf(false) }
+    var running by remember { mutableStateOf(com.sanobld.nothingtools.sensors.Demo.on) }
     val level by rememberSoundLevel(running && perm.granted)
     var max by remember { mutableFloatStateOf(0f) }
     var sum by remember { mutableFloatStateOf(0f) }
     var n by remember { mutableIntStateOf(0) }
-    level?.let { if (it > max) max = it; sum += it; n++ }
+    // Peak that stays 2 seconds, then falls
+    var peak by remember { mutableFloatStateOf(0f) }
+    // Stats once per new reading (never while drawing)
+    androidx.compose.runtime.LaunchedEffect(level) {
+        level?.let { if (it > max) max = it; sum += it; n++; if (it > peak) peak = it }
+    }
+    val shown by com.sanobld.nothingtools.sensors.rememberPaced(level, 200)
+    val ring by androidx.compose.animation.core.animateFloatAsState(
+        (level ?: 0f) / 120f, androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 400f), label = "ring",
+    )
+    val history = rememberHistory(level ?: 0f, 60, 200)
+    androidx.compose.runtime.LaunchedEffect(running) {
+        while (running) { kotlinx.coroutines.delay(2000); peak = level ?: 0f }
+    }
+    val button by androidx.compose.animation.animateColorAsState(if (running) c.ink else c.accent, label = "rec")
 
     NToolPage(stringResource(R.string.tool_sound), onBack) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Gap(24.dp)
-            BigValue(level?.roundToInt()?.toString() ?: "--", "dB")
-            NText(stringResource(R.string.sound_approx), NTheme.type.caption, color = c.text2)
-            Spacer(Modifier.weight(1f))
+            Gap(8.dp)
+            BigValue(shown?.roundToInt()?.toString() ?: "--", "dB")
+            NText(
+                if (shown != null) stringResource(soundLabel(shown!!)) else stringResource(R.string.sound_approx),
+                NTheme.type.body, color = c.text2,
+            )
+            Spacer(Modifier.weight(0.4f))
             if (!perm.granted) {
                 PageColumn { PermissionCard(stringResource(R.string.perm_mic), perm.request) }
             } else {
-                Box(Modifier.fillMaxWidth(0.78f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 6.dp).aspectRatio(1f), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
-                        tickRing(c.text3, c.text2, count = 60, major = 15)
-                        // Ticks lit in the accent up to the level (0..120 dB)
-                        val lit = (((level ?: 0f) / 120f) * 60).toInt().coerceIn(0, 60)
                         val r = min(size.width, size.height) / 2f
-                        for (i in 0 until lit) {
-                            val a = Math.toRadians((i * 6f - 90f).toDouble())
-                            val s = Offset(center.x + r * 0.9f * cos(a).toFloat(), center.y + r * 0.9f * sin(a).toFloat())
+                        val count = 72
+                        val lit = ring * count
+                        for (i in 0 until count) {
+                            val a = Math.toRadians((i * 360f / count - 90f).toDouble())
+                            val on = i < lit
+                            val len = if (on) r * 0.12f else r * 0.06f
+                            val col = when {
+                                !on -> c.text3
+                                i * 120f / count > 85f -> c.accent
+                                else -> c.ink
+                            }
+                            val s0 = Offset(center.x + (r - len) * cos(a).toFloat(), center.y + (r - len) * sin(a).toFloat())
                             val e = Offset(center.x + r * cos(a).toFloat(), center.y + r * sin(a).toFloat())
-                            drawLine(c.accent, s, e, 2.dp.toPx())
+                            drawLine(col, s0, e, (if (on) 3f else 1.5f).dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        }
+                        // Peak mark
+                        if (peak > 0f) {
+                            val a = Math.toRadians((peak / 120f * 360f - 90f).toDouble())
+                            drawCircle(c.accent, 4.dp.toPx(), Offset(center.x + r * 0.8f * cos(a).toFloat(), center.y + r * 0.8f * sin(a).toFloat()))
                         }
                     }
-                    // Record button: accent disc, a square when running
                     Box(
-                        Modifier.fillMaxWidth(0.34f).aspectRatio(1f).clip(CircleShape).background(c.accent)
-                            .clickable { running = !running; haptics.toggle(running); if (running) { max = 0f; sum = 0f; n = 0 } },
+                        Modifier.fillMaxWidth(0.36f).aspectRatio(1f).clip(CircleShape).background(button)
+                            .clickable { running = !running; haptics.toggle(running); if (running) { max = 0f; sum = 0f; n = 0; peak = 0f } },
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (running) Box(Modifier.size(22.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(c.onAccent))
+                        if (running) Box(Modifier.size(24.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(c.onInk))
+                        else Box(Modifier.size(24.dp).clip(CircleShape).background(c.onAccent))
                     }
                 }
-                Gap(32.dp)
+                Gap(12.dp)
                 PageColumn {
+                    // The last 12 s, as columns of dots (the Recorder waveform)
+                    Canvas(Modifier.fillMaxWidth().height(56.dp)) {
+                        val cols = history.values.size
+                        val step = size.width / cols
+                        val rows = 7
+                        val dy = size.height / rows
+                        history.values.forEachIndexed { i, v ->
+                            val h = if (v.isNaN()) 0 else ((v - 30f) / 70f * rows).roundToInt().coerceIn(0, rows)
+                            for (j in 0 until rows) {
+                                val lit = j < h
+                                drawCircle(if (lit) (if (v > 85f) c.accent else c.ink) else c.text3.copy(alpha = 0.5f), step * 0.28f,
+                                    Offset(step * (i + 0.5f), size.height - dy * (j + 0.5f)))
+                            }
+                        }
+                    }
+                    Gap(12.dp)
                     StatPair(
-                        stringResource(R.string.max) to (if (max > 0) "${max.roundToInt()} dB" else "—"),
-                        stringResource(R.string.average) to (if (n > 0) "${(sum / n).roundToInt()} dB" else "—"),
+                        stringResource(R.string.max) to (if (max > 0) "${max.roundToInt()} dB" else "--"),
+                        stringResource(R.string.average) to (if (n > 0) "${(sum / n).roundToInt()} dB" else "--"),
                     )
                 }
             }
-            Gap(24.dp)
+            Spacer(Modifier.weight(0.6f))
+            NText(stringResource(R.string.sound_approx), NTheme.type.caption, Modifier.padding(bottom = 12.dp), color = c.text3)
         }
     }
 }

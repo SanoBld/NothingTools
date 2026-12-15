@@ -64,6 +64,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         if: steps.meta.outputs.exists == 'false'
 
+      # Nothing Glyph SDK (not redistributable, so downloaded here; the app builds without it too)
+      - name: Glyph SDK
+        if: steps.meta.outputs.exists == 'false'
+        run: sh scripts/glyph-sdk.sh || echo "::warning::Glyph SDK not downloaded"
+
       - name: Keystore
         if: steps.meta.outputs.exists == 'false'
         env:

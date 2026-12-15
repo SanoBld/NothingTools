@@ -44,6 +44,10 @@ import com.sanobld.nothingtools.ui.theme.NothingTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.sanobld.nothingtools.data.Language.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val settings = Settings(applicationContext)
@@ -67,6 +71,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         // Never leave the flash on when the app is closed
         if (isFinishing && TorchController.on.value) TorchController.set(this, false)
+        if (isFinishing) com.sanobld.nothingtools.data.GlyphController.disconnect()
         super.onDestroy()
     }
 
@@ -117,7 +122,8 @@ private fun App(
             Route.SensorDetail -> SensorDetailScreen(nav.sensorIndex.intValue, back)
             Route.Ruler -> RulerScreen(back)
             Route.Sound -> SoundScreen(back)
-            Route.Device -> DeviceScreen(back)
+            Route.Device -> DeviceScreen(back, { nav.infoSection.value = it; nav.open(Route.Info) }, nav::open)
+            Route.Info -> com.sanobld.nothingtools.ui.screens.InfoScreen(nav.infoSection.value, back)
             Route.Memory -> MemoryScreen(back)
             Route.Battery -> BatteryScreen(back)
             Route.Torch -> TorchScreen(back)

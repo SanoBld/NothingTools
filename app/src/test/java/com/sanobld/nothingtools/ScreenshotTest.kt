@@ -33,6 +33,8 @@ class ScreenshotTest {
 
     private fun shot(name: String, dark: Boolean = true, content: @Composable () -> Unit) {
         Demo.on = true
+        org.robolectric.Shadows.shadowOf(org.robolectric.RuntimeEnvironment.getApplication())
+            .grantPermissions(android.Manifest.permission.RECORD_AUDIO)
         rule.setContent { NothingTheme(if (dark) "dark" else "light") { content() } }
         rule.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
@@ -46,9 +48,13 @@ class ScreenshotTest {
     @Test fun compassLight() = shot("compass_light", dark = false) { CompassScreen {} }
     @Test fun torch() = shot("torch_dark") { TorchScreen {} }
     @Test fun ruler() = shot("ruler_light", dark = false) { RulerScreen {} }
-    @Test fun device() = shot("device_dark") { DeviceScreen {} }
+    @Test fun device() = shot("device_dark") { DeviceScreen({}, {}, {}) }
     @Test fun battery() = shot("battery_dark") { BatteryScreen {} }
     @Test fun memory() = shot("memory_light", dark = false) { MemoryScreen {} }
     @Test fun compass() = shot("compass_dark") { CompassScreen {} }
+    @Test fun sound() = shot("sound_dark") { com.sanobld.nothingtools.ui.screens.SoundScreen {} }
+    @Test fun cpu() = shot("cpu_dark") { com.sanobld.nothingtools.ui.screens.InfoScreen(com.sanobld.nothingtools.ui.screens.InfoSection.Cpu) {} }
+    @Test fun thermal() = shot("thermal_light", dark = false) { com.sanobld.nothingtools.ui.screens.InfoScreen(com.sanobld.nothingtools.ui.screens.InfoSection.Thermal) {} }
+    @Test fun network() = shot("network_dark") { com.sanobld.nothingtools.ui.screens.InfoScreen(com.sanobld.nothingtools.ui.screens.InfoSection.Network) {} }
     @Test fun light() = shot("light_dark") { LightScreen {} }
 }

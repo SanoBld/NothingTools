@@ -56,64 +56,6 @@ private fun InfoGroup(rows: List<Pair<String, String>>) {
     }
 }
 
-// ── Device ───────────────────────────────────────────────────────────────────
-
-/** "À propos du téléphone": the phone, the system, the chip and the screen. */
-@Composable
-fun DeviceScreen(onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    val name = remember { deviceName(ctx) }
-    val screen = remember {
-        val dm = ctx.resources.displayMetrics
-        @Suppress("DEPRECATION")
-        val hz = (ctx.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.refreshRate
-        Triple("${dm.widthPixels} × ${dm.heightPixels}", "${dm.densityDpi} dpi", "${hz.roundToInt()} Hz")
-    }
-    NListPage(stringResource(R.string.tool_device), onBack) {
-        item {
-            PageColumn {
-                NCard(Modifier.fillMaxWidth()) {
-                    Column {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            NText(name, NTheme.type.barTitle.copy(fontSize = NTheme.type.pageTitle.fontSize), Modifier.weight(1f), maxLines = 2)
-                            if (isNothingPhone) AccentDot(10.dp)
-                        }
-                        NText(
-                            if (isNothingPhone) stringResource(R.string.nothing_detected) else "${Build.MANUFACTURER} · ${Build.MODEL}",
-                            NTheme.type.body, Modifier.padding(top = 6.dp), color = NTheme.colors.text2,
-                        )
-                    }
-                }
-            }
-        }
-        item { PageColumn { NSection(stringResource(R.string.sec_phone)) } }
-        item { InfoGroup(listOf(stringResource(R.string.manufacturer) to Build.MANUFACTURER, stringResource(R.string.model) to Build.MODEL, stringResource(R.string.code_name) to Build.DEVICE)) }
-        item { PageColumn { NSection(stringResource(R.string.sec_system)) } }
-        item {
-            InfoGroup(
-                listOf(
-                    stringResource(R.string.android_version) to Build.VERSION.RELEASE,
-                    "API" to Build.VERSION.SDK_INT.toString(),
-                    stringResource(R.string.security_patch) to Build.VERSION.SECURITY_PATCH,
-                    stringResource(R.string.build_number) to Build.DISPLAY,
-                ),
-            )
-        }
-        item { PageColumn { NSection(stringResource(R.string.sec_hardware)) } }
-        item {
-            InfoGroup(
-                listOf(
-                    stringResource(R.string.chip) to socName(),
-                    stringResource(R.string.cores) to Runtime.getRuntime().availableProcessors().toString(),
-                    "ABI" to Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
-                ),
-            )
-        }
-        item { PageColumn { NSection(stringResource(R.string.sec_screen)) } }
-        item { InfoGroup(listOf(stringResource(R.string.resolution) to screen.first, stringResource(R.string.density) to screen.second, stringResource(R.string.refresh_rate) to screen.third)) }
-    }
-}
-
 // ── Memory ───────────────────────────────────────────────────────────────────
 
 @Composable

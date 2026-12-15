@@ -138,7 +138,8 @@ fun deviceName(ctx: Context): String = if (Demo.on) "Phone (3)" else
     runCatching { android.provider.Settings.Global.getString(ctx.contentResolver, android.provider.Settings.Global.DEVICE_NAME) }
         .getOrNull()?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
-fun socName(): String = if (Build.VERSION.SDK_INT >= 31) "${Build.SOC_MANUFACTURER} ${Build.SOC_MODEL}".trim() else Build.HARDWARE
+fun socName(): String = (if (Build.VERSION.SDK_INT >= 31) listOf(Build.SOC_MANUFACTURER, Build.SOC_MODEL) else listOf(Build.HARDWARE))
+    .filter { it.isNotBlank() && !it.equals("unknown", true) }.joinToString(" ").ifEmpty { Build.HARDWARE }
 
 // ── Location ─────────────────────────────────────────────────────────────────
 
@@ -199,6 +200,7 @@ fun rememberSoundLevel(running: Boolean): State<Float?> {
     val onScreen = com.sanobld.nothingtools.sensors.rememberOnScreen()
     LaunchedEffect(running, onScreen) {
         if (!running || !onScreen) { state.value = null; return@LaunchedEffect }
+        if (Demo.on) { state.value = 64f; return@LaunchedEffect }
         withContext(Dispatchers.IO) {
             val rate = 44100
             val size = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(4096)
@@ -206,7 +208,8 @@ fun rememberSoundLevel(running: Boolean): State<Float?> {
                 AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size)
             }.getOrNull() ?: return@withContext
             if (rec.state != AudioRecord.STATE_INITIALIZED) { rec.release(); return@withContext }
-            val buf = ShortArray(size / 2)
+            // Small reads (~23 ms of sound each): the meter answers quickly
+            val buf = ShortArray(1024)
             var smooth = 0f
             try {
                 rec.startRecording()
@@ -217,12 +220,13 @@ fun rememberSoundLevel(running: Boolean): State<Float?> {
                         for (i in 0 until n) sum += buf[i].toDouble() * buf[i]
                         val rms = sqrt(sum / n).coerceAtLeast(1.0)
                         val db = (20 * log10(rms / 32768.0) + 90).toFloat().coerceIn(0f, 130f)
-                        smooth = if (smooth == 0f) db else smooth * 0.7f + db * 0.3f
+                        // Rises fast, falls slower, as a real sound level meter
+                        smooth = if (smooth == 0f) db else if (db > smooth) smooth + (db - smooth) * 0.6f else smooth + (db - smooth) * 0.2f
                         state.value = smooth
                     }
                 }
             } finally {
-                rec.stop()
+                runCatching { rec.stop() }
                 rec.release()
             }
         }

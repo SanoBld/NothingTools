@@ -1,5 +1,19 @@
 package com.sanobld.nothingtools.ui.screens
 
+import android.Manifest
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.outlined.Thermostat
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.sp
+import com.sanobld.nothingtools.data.rememberSoundLevel
+import com.sanobld.nothingtools.sensors.Demo
+import com.sanobld.nothingtools.sensors.rememberPaced
+import com.sanobld.nothingtools.sensors.rememberVisibility
+import com.sanobld.nothingtools.ui.components.rememberPermission
+import kotlinx.coroutines.delay
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import androidx.compose.animation.animateColorAsState
@@ -7,7 +21,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -74,15 +87,18 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * The tool box laid out as a Nothing OS home screen: widgets of different shapes (squares, circles,
- * pills, one wide card) over the whole width, each one showing its tool live. Sensors here run at the
- * slow "UI" rate and stop when the app leaves the screen.
+ * The tool box laid out as a Nothing OS home screen: widgets of different shapes over the whole width,
+ * each one showing its tool live. To save battery, a widget's sensor starts only once the page has
+ * settled and only while the widget is visible; the sound meter listens only when you tap it.
+ * The level has no live widget: held in the hand, the phone is never flat, so it would show nothing useful.
  */
 @Composable
 fun HomeScreen(open: (Route) -> Unit) {
     val ctx = LocalContext.current
     val device = remember { deviceName(ctx) }
     val gap = 10.dp
+    // Sensors wait for the page transition to end (smoother, and nothing starts for a quick pass)
+    val settled by produceState(Demo.on) { delay(350); value = true }
 
     PageSurface {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
@@ -90,18 +106,17 @@ fun HomeScreen(open: (Route) -> Unit) {
                 Spacer(Modifier.weight(1f))
                 NIconButton(Icons.Outlined.Settings, { open(Route.Settings) }, size = 44.dp, contentDescription = stringResource(R.string.settings))
             }
-            // Title in the dot matrix, as "LIEUX" in Nothing Weather
             NText(stringResource(R.string.home_title), NTheme.type.dotTitle, Modifier.padding(start = 4.dp, top = 4.dp))
             NText(device, NTheme.type.body, Modifier.padding(start = 4.dp, top = 6.dp, bottom = 22.dp), color = NTheme.colors.text2)
 
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                CompassWidget(Modifier.weight(1f)) { open(Route.Compass) }
+                CompassWidget(Modifier.weight(1f), settled) { open(Route.Compass) }
                 BatteryWidget(Modifier.weight(1f)) { open(Route.Battery) }
             }
             Spacer(Modifier.height(gap))
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                TorchWidget(Modifier.weight(1f))
-                LevelWidget(Modifier.weight(1f)) { open(Route.Level) }
+                TorchWidget(Modifier.weight(1f)) { open(Route.Torch) }
+                SoundWidget(Modifier.weight(1f)) { open(Route.Sound) }
             }
             Spacer(Modifier.height(gap))
             PillWidget(Tool.Location, stringResource(R.string.lat_lon), "GPS") { open(Route.Location) }
@@ -109,19 +124,16 @@ fun HomeScreen(open: (Route) -> Unit) {
             MemoryWidget { open(Route.Memory) }
             Spacer(Modifier.height(gap))
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                LightWidget(Modifier.weight(1f)) { open(Route.Light) }
-                SquareWidget(Tool.Sound, Modifier.weight(1f), { open(Route.Sound) }) {
-                    Column(Modifier.align(Alignment.BottomStart)) {
-                        NText("dB", NTheme.type.dotLarge)
-                        NText(stringResource(R.string.tap_to_measure), NTheme.type.caption, color = NTheme.colors.text2)
-                    }
-                }
+                LightWidget(Modifier.weight(1f), settled) { open(Route.Light) }
+                TempWidget(Modifier.weight(1f)) { open(Route.Device) }
             }
             Spacer(Modifier.height(gap))
+            // Tools without a live value: small circles
             Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                 val dm = ctx.resources.displayMetrics
-                CircleWidget(Tool.Ruler, "%.0f".format(dm.heightPixels / dm.ydpi * 2.54f) + "cm", Modifier.weight(1f)) { open(Route.Ruler) }
                 val n = remember { ctx.sensorManager().getSensorList(Sensor.TYPE_ALL).size }
+                CircleWidget(Tool.Level, null, Modifier.weight(1f)) { open(Route.Level) }
+                CircleWidget(Tool.Ruler, "%.0f".format(dm.heightPixels / dm.ydpi * 2.54f), Modifier.weight(1f)) { open(Route.Ruler) }
                 CircleWidget(Tool.Sensors, "$n", Modifier.weight(1f)) { open(Route.Sensors) }
             }
             Spacer(Modifier.height(gap))
@@ -143,6 +155,7 @@ private fun Widget(
     modifier: Modifier,
     onClick: () -> Unit,
     color: androidx.compose.ui.graphics.Color = NTheme.colors.card,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val h = rememberHaptics()
@@ -151,7 +164,7 @@ private fun Widget(
             .clip(shape)
             .background(color)
             .semantics { contentDescription = label; role = Role.Button }
-            .clickable { h.tap(); onClick() },
+            .combinedClickable(onLongClick = onLongClick?.let { { h.confirm(); it() } }) { h.tap(); onClick() },
         content = content,
     )
 }
@@ -172,19 +185,21 @@ private fun SquareWidget(tool: Tool, modifier: Modifier, onClick: () -> Unit, co
     }
 }
 
-/** Round widget, as the Nothing flashlight and quick-setting circles; the name sits below. */
+/** Small round widget for a tool without a live value; the name sits below. */
 @Composable
-private fun CircleWidget(tool: Tool, value: String, modifier: Modifier, onClick: () -> Unit) {
+private fun CircleWidget(tool: Tool, value: String?, modifier: Modifier, onClick: () -> Unit) {
     val name = stringResource(tool.title)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Widget(name, CircleShape, Modifier.fillMaxWidth().aspectRatio(1f), onClick) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                NIcon(tool.icon, size = 22.dp, tint = NTheme.colors.text2)
-                Spacer(Modifier.height(8.dp))
-                NText(value, NTheme.type.dotLarge, maxLines = 1)
+                NIcon(tool.icon, size = 24.dp, tint = if (value == null) NTheme.colors.ink else NTheme.colors.text2)
+                if (value != null) {
+                    Spacer(Modifier.height(6.dp))
+                    NText(value, NTheme.type.dotSmall, maxLines = 1)
+                }
             }
         }
-        NText(name, NTheme.type.caption, Modifier.padding(top = 8.dp), color = NTheme.colors.text2)
+        NText(name, NTheme.type.caption, Modifier.padding(top = 8.dp), color = NTheme.colors.text2, maxLines = 1)
     }
 }
 
@@ -205,17 +220,22 @@ private fun PillWidget(tool: Tool, subtitle: String, value: String, onClick: () 
 
 // ── The widgets ──────────────────────────────────────────────────────────────
 
+/** Compass as a small watch face: the ring turns, the red dot is north, the degrees in the middle. */
 @Composable
-private fun CompassWidget(modifier: Modifier, onClick: () -> Unit) {
+private fun CompassWidget(modifier: Modifier, settled: Boolean, onClick: () -> Unit) {
     val c = NTheme.colors
-    val h = rememberHeading(SensorManager.SENSOR_DELAY_UI)
+    val vis = rememberVisibility()
+    val h = rememberHeading(SensorManager.SENSOR_DELAY_UI, active = settled && vis.visible)
     val deg = h.degrees.floatValue
-    SquareWidget(Tool.Compass, modifier, onClick) {
-        Canvas(Modifier.fillMaxSize().padding(top = 22.dp, start = 18.dp)) {
-            tickRing(c.text3, c.text2, count = 48, major = 12, rotation = -deg)
-            rotate(-deg) { drawCircle(c.accent, 4.dp.toPx(), Offset(center.x, center.y - size.minDimension / 2f + 10.dp.toPx())) }
+    val shown by rememberPaced(deg, 150)
+    SquareWidget(Tool.Compass, modifier.then(vis.modifier), onClick) {
+        Box(Modifier.fillMaxSize().padding(top = 26.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxHeight().aspectRatio(1f)) {
+                tickRing(c.text3, c.text2, count = 48, major = 12, rotation = -deg)
+                rotate(-deg) { drawCircle(c.accent, 4.dp.toPx(), Offset(center.x, center.y - size.minDimension / 2f + 11.dp.toPx())) }
+            }
+            NText("${shown.roundToInt() % 360}°", NTheme.type.dotSmall)
         }
-        NText("${deg.roundToInt()}°", NTheme.type.dotLarge, Modifier.align(Alignment.BottomStart))
     }
 }
 
@@ -227,69 +247,116 @@ private fun BatteryWidget(modifier: Modifier, onClick: () -> Unit) {
         Column(Modifier.align(Alignment.BottomStart)) {
             NText("${b.level}%", NTheme.type.dotLarge)
             Spacer(Modifier.height(10.dp))
-            DotBar(b.level / 100f, count = 10, height = 12.dp, color = if (b.level <= 15) c.accent else c.ink)
+            DotBar(b.level / 100f, count = 10, height = 12.dp, color = if (b.level <= 15) c.accent else c.ink, animate = true)
         }
     }
 }
 
 @Composable
-private fun LightWidget(modifier: Modifier, onClick: () -> Unit) {
-    val v by rememberSensorValues(Sensor.TYPE_LIGHT)
-    SquareWidget(Tool.Light, modifier, onClick) {
+private fun LightWidget(modifier: Modifier, settled: Boolean, onClick: () -> Unit) {
+    val vis = rememberVisibility()
+    val v by rememberSensorValues(Sensor.TYPE_LIGHT, active = settled && vis.visible)
+    val shown by rememberPaced(v?.get(0) ?: 0f, 400)
+    SquareWidget(Tool.Light, modifier.then(vis.modifier), onClick) {
         Column(Modifier.align(Alignment.BottomStart)) {
-            NText(v?.let { "${it[0].roundToInt()}" } ?: "0", NTheme.type.dotLarge)
+            NText("${shown.roundToInt()}", NTheme.type.dotLarge, maxLines = 1)
             NText("lux", NTheme.type.caption, color = NTheme.colors.text2)
         }
     }
 }
 
-/** Level as a round widget: a dot grid with the bubble moving live. */
+/** Battery temperature, the one every phone lets apps read. */
 @Composable
-private fun LevelWidget(modifier: Modifier, onClick: () -> Unit) {
+private fun TempWidget(modifier: Modifier, onClick: () -> Unit) {
+    val b by rememberBattery()
     val c = NTheme.colors
-    val g by rememberSensorValues(Sensor.TYPE_ACCELEROMETER)
-    val v = g ?: floatArrayOf(0f, 0f, 9.81f)
-    val ax = Math.toDegrees(atan2(v[0].toDouble(), sqrt((v[1] * v[1] + v[2] * v[2]).toDouble()))).toFloat()
-    val ay = Math.toDegrees(atan2(v[1].toDouble(), sqrt((v[0] * v[0] + v[2] * v[2]).toDouble()))).toFloat()
-    val bx by animateFloatAsState(ax.coerceIn(-30f, 30f), spring(dampingRatio = 0.8f, stiffness = 120f), label = "bx")
-    val by by animateFloatAsState(ay.coerceIn(-30f, 30f), spring(dampingRatio = 0.8f, stiffness = 120f), label = "by")
-    val name = stringResource(Tool.Level.title)
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Widget(name, CircleShape, Modifier.fillMaxWidth().aspectRatio(1f), onClick) {
-            Canvas(Modifier.fillMaxSize()) {
-                dotGrid(c.text3, 12.dp.toPx(), 1.2.dp.toPx())
-                val k = size.minDimension * 0.38f / 30f
-                drawCircle(c.ink, size.minDimension * 0.11f, Offset(center.x - bx * k, center.y + by * k))
+    val name = stringResource(R.string.info_thermal)
+    Widget(name, RoundedCornerShape(NShape.widget), modifier.aspectRatio(1f), onClick) {
+        Box(Modifier.fillMaxSize().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                NIcon(Icons.Outlined.Thermostat, size = 18.dp, tint = c.text2)
+                Spacer(Modifier.width(8.dp))
+                NText(name, NTheme.type.caption, color = c.text2, maxLines = 1)
+            }
+            Column(Modifier.align(Alignment.BottomStart)) {
+                NText("${b.tempC.roundToInt()}°", NTheme.type.dotLarge, color = if (b.tempC >= 42f) c.accent else c.ink)
+                NText(stringResource(R.string.tool_battery), NTheme.type.caption, color = c.text2, maxLines = 1)
             }
         }
-        NText(name, NTheme.type.caption, Modifier.padding(top = 8.dp), color = NTheme.colors.text2)
     }
 }
 
-/** Torch as a round button: one tap turns the flash on or off, without opening a page. */
+/**
+ * Torch as a round button: tap turns the flash on or off, hold opens the torch page (brightness,
+ * Glyph lights).
+ */
 @Composable
-private fun TorchWidget(modifier: Modifier) {
+private fun TorchWidget(modifier: Modifier, openPage: () -> Unit) {
     val ctx = LocalContext.current
     val c = NTheme.colors
-    val h = rememberHaptics()
     val on = TorchController.on.value
-    // On: the white "active" circle of Nothing quick settings
     val bg by animateColorAsState(if (on) c.ink else c.card, label = "torchBg")
     val name = stringResource(Tool.Torch.title)
+    val h = rememberHaptics()
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape).background(bg)
-                .semantics { contentDescription = name; role = Role.Switch }
-                .clickable { h.toggle(!on); TorchController.set(ctx, !on) },
-            contentAlignment = Alignment.Center,
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Widget(name, CircleShape, Modifier.fillMaxWidth().aspectRatio(1f), onClick = {
+            h.toggle(!on); TorchController.set(ctx, !on)
+        }, color = bg, onLongClick = openPage) {
+            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 NIcon(Tool.Torch.icon, size = 30.dp, tint = if (on) c.onInk else c.ink)
                 Spacer(Modifier.height(8.dp))
                 NText(stringResource(if (on) R.string.on else R.string.off).uppercase(), NTheme.type.tab, color = if (on) c.onInk else c.text2)
             }
         }
-        NText(name, NTheme.type.caption, Modifier.padding(top = 8.dp), color = NTheme.colors.text2)
+        NText(name, NTheme.type.caption, Modifier.padding(top = 8.dp), color = c.text2)
+        NText(stringResource(R.string.hold_to_open), NTheme.type.caption.copy(fontSize = 10.sp), color = c.text3)
+    }
+}
+
+/**
+ * Sound meter as a round widget: tap to listen right here (the ring lights up with the level), tap
+ * again to stop; hold to open the full meter. The microphone is never on unless you tap.
+ */
+@Composable
+private fun SoundWidget(modifier: Modifier, openPage: () -> Unit) {
+    val c = NTheme.colors
+    val perm = rememberPermission(Manifest.permission.RECORD_AUDIO)
+    var listening by remember { mutableStateOf(Demo.on) }
+    val level by rememberSoundLevel(listening && perm.granted)
+    val shown by rememberPaced(level, 250)
+    val ring by animateFloatAsState((level ?: 0f) / 120f, spring(dampingRatio = 1f, stiffness = 400f), label = "sndRing")
+    val name = stringResource(Tool.Sound.title)
+    val h = rememberHaptics()
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Widget(name, CircleShape, Modifier.fillMaxWidth().aspectRatio(1f), onClick = {
+            if (!perm.granted) perm.request() else { listening = !listening; h.toggle(listening) }
+        }, onLongClick = { listening = false; openPage() }) {
+            Canvas(Modifier.fillMaxSize().padding(10.dp)) {
+                val count = 48
+                val lit = ring * count
+                val r = size.minDimension / 2f
+                for (i in 0 until count) {
+                    val a = Math.toRadians((i * 360f / count - 90f).toDouble())
+                    val on = listening && i < lit
+                    val len = if (on) r * 0.14f else r * 0.07f
+                    val s0 = Offset(center.x + (r - len) * kotlin.math.cos(a).toFloat(), center.y + (r - len) * kotlin.math.sin(a).toFloat())
+                    val e = Offset(center.x + r * kotlin.math.cos(a).toFloat(), center.y + r * kotlin.math.sin(a).toFloat())
+                    drawLine(if (on) (if (i * 120f / count > 85f) c.accent else c.ink) else c.text3, s0, e, (if (on) 2.5f else 1.5f).dp.toPx())
+                }
+            }
+            Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (listening && perm.granted) {
+                    NText(shown?.roundToInt()?.toString() ?: "--", NTheme.type.dotLarge)
+                    NText("dB", NTheme.type.caption, color = c.text2)
+                } else {
+                    NIcon(Tool.Sound.icon, size = 28.dp, tint = c.ink)
+                    Spacer(Modifier.height(6.dp))
+                    NText(stringResource(R.string.tap_short).uppercase(), NTheme.type.tab.copy(fontSize = 10.sp), color = c.text2)
+                }
+            }
+        }
+        NText(name, NTheme.type.caption, Modifier.padding(top = 8.dp), color = c.text2)
+        NText(stringResource(R.string.hold_to_open), NTheme.type.caption.copy(fontSize = 10.sp), color = c.text3)
     }
 }
 
@@ -311,7 +378,7 @@ private fun MemoryWidget(onClick: () -> Unit) {
             Spacer(Modifier.height(14.dp))
             NText(bytes(used), NTheme.type.dotLarge)
             Spacer(Modifier.height(12.dp))
-            DotBar(f, count = 28, height = 10.dp)
+            DotBar(f, count = 28, height = 10.dp, animate = true)
         }
     }
 }

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The Glyph SDK asks for Android 13; the app only calls it there -->
+    <uses-sdk tools:overrideLibrary="com.nothing.thirdparty" />
 
     <!-- Location tool and true north of the compass -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -8,6 +12,14 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Haptic ticks -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Network and Wi-Fi details (no internet access) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <!-- Step sensors -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <!-- Glyph lights of Nothing phones -->
+    <uses-permission android:name="com.nothing.ketchum.permission.ENABLE" />
 
     <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
@@ -16,12 +28,16 @@
 
     <application
         android:allowBackup="true"
+        tools:targetApi="33"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
+        android:localeConfig="@xml/locales_config"
         android:theme="@style/Theme.NothingTools">
+        <!-- Glyph SDK key: not needed any more for apps targeting Android 16, kept as Nothing advises -->
+        <meta-data android:name="NothingKey" android:value="test" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

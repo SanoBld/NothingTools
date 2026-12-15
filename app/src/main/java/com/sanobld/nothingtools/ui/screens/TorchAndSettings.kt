@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -50,57 +51,89 @@ import com.sanobld.nothingtools.ui.components.PageColumn
 import com.sanobld.nothingtools.ui.theme.NTheme
 import com.sanobld.nothingtools.ui.theme.rememberHaptics
 import com.sanobld.nothingtools.ui.components.NSwitch
+import com.sanobld.nothingtools.ui.components.NCard
 
 // ── Torch ────────────────────────────────────────────────────────────────────
 
 /**
- * Torch: one big round button, as the round widgets of Nothing OS (#323232, white when on),
- * and a row of dots for the brightness when the phone can dim its flash.
+ * Torch over the whole screen: one big round button (#323232, white when on), dots for the brightness
+ * when the phone can dim its flash, and on Nothing phones the Glyph lights of the back as a second,
+ * softer lamp (all on, or breathing).
  */
 @Composable
 fun TorchScreen(onBack: () -> Unit) {
+    com.sanobld.nothingtools.sensors.Immersive()
     val ctx = LocalContext.current
     val c = NTheme.colors
     val available = remember { TorchController.available(ctx) }
     val max = remember { TorchController.maxLevel(ctx) }
+    val glyph = remember { com.sanobld.nothingtools.data.GlyphController.supported }
+    androidx.compose.runtime.LaunchedEffect(glyph) { if (glyph) com.sanobld.nothingtools.data.GlyphController.connect(ctx) }
     val haptics = rememberHaptics()
     val on = TorchController.on.value
-    // On: the white "active" circle of Nothing quick settings
     val bg by animateColorAsState(if (on) c.ink else c.raised, label = "torch")
+    val scale by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0.94f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 300f), label = "torchScale")
 
     NToolPage(stringResource(R.string.tool_torch), onBack) {
-        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.weight(1f))
             if (!available) {
                 NText(stringResource(R.string.no_flash), NTheme.type.body, color = c.text2)
-                return@Column
-            }
-            Box(
-                Modifier.fillMaxWidth(0.66f).aspectRatio(1f).clip(CircleShape).background(bg)
-                    .clickable(onClickLabel = stringResource(R.string.tool_torch)) { haptics.toggle(!on); TorchController.set(ctx, !on) },
-                contentAlignment = Alignment.Center,
-            ) {
-                NIcon(if (on) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff, size = 56.dp, tint = if (on) c.onInk else c.ink)
-            }
-            Gap(24.dp)
-            NText(stringResource(if (on) R.string.on else R.string.off).uppercase(), NTheme.type.dotSmall)
-            if (max > 1) {
-                Gap(40.dp)
-                NText(stringResource(R.string.brightness), NTheme.type.caption, color = c.text2)
-                Gap(12.dp)
-                // One dot per brightness level; tap a dot to pick it
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for (i in 1..max.coerceAtMost(10)) {
-                        val level = if (max <= 10) i else (i * max / 10f).toInt().coerceAtLeast(1)
-                        val lit = level <= TorchController.level.intValue
-                        Box(Modifier.size(18.dp).clip(CircleShape).background(if (lit) c.ink else c.text3).clickable { haptics.tick(); TorchController.setLevel(ctx, level) })
+            } else {
+                Box(
+                    Modifier.fillMaxWidth(0.78f).aspectRatio(1f)
+                        .graphicsLayer { scaleX = scale; scaleY = scale }
+                        .clip(CircleShape).background(bg)
+                        .clickable(onClickLabel = stringResource(R.string.tool_torch)) { haptics.toggle(!on); TorchController.set(ctx, !on) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        NIcon(if (on) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff, size = 64.dp, tint = if (on) c.onInk else c.ink)
+                        Gap(14.dp)
+                        NText(stringResource(if (on) R.string.on else R.string.off).uppercase(), NTheme.type.dotSmall, color = if (on) c.onInk else c.text2)
                     }
                 }
+                if (max > 1) {
+                    Gap(36.dp)
+                    NText(stringResource(R.string.brightness), NTheme.type.caption, color = c.text2)
+                    Gap(12.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        for (i in 1..max.coerceAtMost(10)) {
+                            val level = if (max <= 10) i else (i * max / 10f).toInt().coerceAtLeast(1)
+                            val lit = level <= TorchController.level.intValue
+                            val dot by animateColorAsState(if (lit) c.ink else c.text3, label = "lvl")
+                            Box(Modifier.size(22.dp).clip(CircleShape).background(dot).clickable { haptics.tick(); TorchController.setLevel(ctx, level) })
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            if (glyph) {
+                val mode = com.sanobld.nothingtools.data.GlyphController.mode.value
+                PageColumn {
+                    NCard(Modifier.fillMaxWidth()) {
+                        Column {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                NText("Glyph", NTheme.type.dotSmall, Modifier.weight(1f))
+                                if (mode != com.sanobld.nothingtools.data.GlyphController.Mode.Off) com.sanobld.nothingtools.ui.components.AccentDot()
+                            }
+                            NText(stringResource(R.string.glyph_sub), NTheme.type.caption, Modifier.padding(top = 4.dp, bottom = 14.dp), color = c.text2)
+                            com.sanobld.nothingtools.ui.components.NSegmented(
+                                listOf(stringResource(R.string.off), stringResource(R.string.glyph_on), stringResource(R.string.glyph_breathe)),
+                                mode.ordinal,
+                                { com.sanobld.nothingtools.data.GlyphController.set(com.sanobld.nothingtools.data.GlyphController.Mode.entries[it]) },
+                            )
+                            if (!com.sanobld.nothingtools.data.GlyphController.ready.value) {
+                                NText(stringResource(R.string.glyph_wait), NTheme.type.caption, Modifier.padding(top = 10.dp), color = c.text3)
+                            }
+                        }
+                    }
+                }
+                Gap(12.dp)
             }
         }
     }
 }
-
-// ── Settings ─────────────────────────────────────────────────────────────────
 
 /** Settings as Nothing Settings and Weather: radio rows, vibrations, units, about. */
 @Composable
@@ -115,6 +148,7 @@ fun SettingsScreen(
 ) {
     val ctx = LocalContext.current
     val c = NTheme.colors
+    val lang = remember { com.sanobld.nothingtools.data.Language.get(ctx) }
     NListPage(stringResource(R.string.settings), onBack) {
         item { PageColumn { NSection(stringResource(R.string.theme)) } }
         item {
@@ -122,6 +156,22 @@ fun SettingsScreen(
                 NGroup {
                     listOf("system" to R.string.theme_system, "light" to R.string.theme_light, "dark" to R.string.theme_dark).forEach { (k, label) ->
                         item { NRow(stringResource(label), onClick = { setTheme(k) }, trailing = { NRadio(theme == k) }) }
+                    }
+                }
+            }
+        }
+        item { PageColumn { NSection(stringResource(R.string.language)) } }
+        item {
+            PageColumn {
+                NGroup {
+                    listOf("system" to R.string.lang_system, "en" to R.string.lang_en, "fr" to R.string.lang_fr).forEach { (k, label) ->
+                        item {
+                            NRow(stringResource(label), onClick = {
+                                var a: android.content.Context = ctx
+                                while (a is android.content.ContextWrapper && a !is android.app.Activity) a = a.baseContext
+                                (a as? android.app.Activity)?.let { com.sanobld.nothingtools.data.Language.set(it, k) }
+                            }, trailing = { NRadio(lang == k) })
+                        }
                     }
                 }
             }
