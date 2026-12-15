@@ -1,0 +1,161 @@
+/* Nothing Tools site: the Nothing OS 5.0 look (dot matrix, glow, lucent cards, red dot). */
+
+@font-face { font-family: 'Ndot 55'; src: url(assets/fonts/ndot55_regular.otf) format('opentype'); font-display: swap; }
+@font-face { font-family: 'NType 82'; src: url(assets/fonts/ntype82_regular.otf) format('opentype'); font-display: swap; }
+@font-face { font-family: 'Geist'; font-weight: 400; src: url(assets/fonts/geist_regular.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Geist'; font-weight: 500; src: url(assets/fonts/geist_medium.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Geist Mono'; src: url(assets/fonts/geist_mono_regular.woff2) format('woff2'); font-display: swap; }
+
+:root {
+  --red: #D71921;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --r-card: 22px;
+}
+html[data-theme="dark"] {
+  --page: #000; --card: rgba(28, 28, 28, .72); --raised: #323232; --line: rgba(255, 255, 255, .08);
+  --ink: #fff; --on-ink: #000; --text2: #B7B7B7; --text3: #5A5A5A; --dot: rgba(255, 255, 255, .13);
+  --glow-a: rgba(215, 25, 33, .22); --glow-b: rgba(120, 120, 140, .18);
+  color-scheme: dark;
+}
+html[data-theme="light"] {
+  --page: #F2F2F2; --card: rgba(255, 255, 255, .78); --raised: #E6E6E6; --line: rgba(0, 0, 0, .07);
+  --ink: #000; --on-ink: #fff; --text2: #585858; --text3: #B4B4B4; --dot: rgba(0, 0, 0, .12);
+  --glow-a: rgba(215, 25, 33, .14); --glow-b: rgba(160, 160, 175, .25);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 400 16px/1.55 'Geist', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  transition: background .4s var(--ease), color .4s var(--ease);
+}
+a { color: inherit; }
+img { display: block; max-width: 100%; }
+html[data-theme="dark"] .only-light, html[data-theme="light"] .only-dark { display: none; }
+
+/* Background: soft glow behind a dot matrix, as on the Nothing OS 5.0 page */
+.bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.glow {
+  position: absolute; inset: -20%;
+  background:
+    radial-gradient(40% 35% at 78% 18%, var(--glow-a), transparent 70%),
+    radial-gradient(45% 40% at 15% 70%, var(--glow-b), transparent 70%);
+  filter: blur(20px);
+  animation: drift 24s ease-in-out infinite alternate;
+}
+.dots {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(var(--dot) 1.1px, transparent 1.3px);
+  background-size: 18px 18px;
+  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, .55) 60%, transparent 100%);
+}
+@keyframes drift { to { transform: translate3d(-4%, 3%, 0) scale(1.06); } }
+
+/* Frosted top bar */
+.nav {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 24px;
+  padding: 14px max(20px, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--page) 70%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: 'NType 82', serif; font-size: 20px; }
+.logo { width: 32px; height: 32px; border-radius: 50%; }
+.links { display: flex; gap: 22px; margin-left: auto; }
+.links a { text-decoration: none; color: var(--text2); font-size: 14px; transition: color .2s; }
+.links a:hover { color: var(--ink); }
+.toggles { display: flex; gap: 8px; }
+.pill {
+  height: 36px; min-width: 36px; padding: 0 14px; border: 0; border-radius: 99px; cursor: pointer;
+  background: var(--raised); color: var(--ink); font: 500 12px 'Geist Mono', monospace; letter-spacing: .06em;
+  transition: transform .2s var(--ease), background .3s;
+}
+.pill:active { transform: scale(.94); }
+.pill.round { padding: 0; display: grid; place-items: center; }
+.pill .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+
+main { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; min-height: calc(100vh - 66px); padding: 40px 0 60px; }
+.eyebrow { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; font: 12px 'Geist Mono', monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--text2); }
+.red-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); animation: blink 2.4s steps(1) infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+.dot-title { margin: 0; font: clamp(84px, 15vw, 190px)/0.9 'Ndot 55', monospace; letter-spacing: .02em; }
+.lead { max-width: 30ch; margin: 26px 0 30px; font-size: clamp(18px, 2vw, 22px); color: var(--text2); }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 14px; height: 54px; padding: 0 26px; border-radius: 99px;
+  text-decoration: none; font-weight: 500; font-size: 15px;
+  transition: transform .25s var(--ease), opacity .2s;
+}
+.btn:active { transform: scale(.96); }
+.btn.ink { background: var(--ink); color: var(--on-ink); }
+.btn.raised { background: var(--raised); color: var(--ink); }
+.chev { display: inline-flex; gap: 3px; }
+.chev i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .35; animation: chev 1.4s infinite; }
+.chev i:nth-child(2) { animation-delay: .15s; } .chev i:nth-child(3) { animation-delay: .3s; }
+@keyframes chev { 30% { opacity: 1; } }
+.small { font-size: 13px; color: var(--text2); }
+
+.hero-phones { position: relative; height: min(640px, 80vh); }
+.phone {
+  margin: 0; aspect-ratio: 411 / 891; border-radius: 34px; overflow: hidden;
+  border: 6px solid var(--raised); background: var(--page);
+}
+.phone img { width: 100%; height: 100%; object-fit: cover; }
+.hero-phones .phone { position: absolute; height: 100%; }
+.hero-phones .front { right: 26%; top: 0; animation: float 7s ease-in-out infinite; }
+.hero-phones .back { right: 0; top: 9%; height: 86%; opacity: .9; animation: float 7s ease-in-out -3.5s infinite; }
+@keyframes float { 50% { transform: translateY(-10px); } }
+
+/* Sections */
+.block { padding: 70px 0; }
+.section-title { margin: 0 0 10px; font: 400 clamp(32px, 4.4vw, 52px)/1.1 'NType 82', serif; }
+.section-sub { margin: 0 0 34px; max-width: 52ch; color: var(--text2); }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.card {
+  padding: 24px; border-radius: var(--r-card);
+  background: var(--card); border: 1px solid var(--line);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  transition: transform .35s var(--ease), border-color .3s;
+}
+.card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--ink) 18%, transparent); }
+.card h3 { margin: 10px 0 6px; font-weight: 500; font-size: 18px; }
+.card p { margin: 0; color: var(--text2); font-size: 15px; }
+.ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--raised); font-weight: 400; font-size: 18px; }
+.card:first-child .ic { color: var(--red); }
+.dot-num { font: 400 40px 'Ndot 55', monospace !important; margin: 0 0 12px !important; }
+
+/* Screenshot strip: full width, scroll by hand */
+.shots { padding: 20px 0; }
+.strip {
+  display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+  margin: 0 -20px; padding: 10px 20px 20px; scrollbar-width: none;
+}
+.strip::-webkit-scrollbar { display: none; }
+.strip .phone { flex: 0 0 auto; width: min(240px, 62vw); scroll-snap-align: center; }
+
+.foot { max-width: 1180px; margin: 40px auto 0; padding: 30px 20px 50px; border-top: 1px solid var(--line); color: var(--text2); font-size: 14px; }
+.foot p { margin: 4px 0; }
+
+/* Elements come in as they reach the screen */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
+.reveal.in { opacity: 1; transform: none; }
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; min-height: 0; padding-top: 30px; }
+  .hero-phones { height: 520px; }
+  .hero-phones .front { right: auto; left: 4%; }
+  .grid, .grid.three { grid-template-columns: 1fr; }
+  .links { display: none; }
+  .toggles { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}

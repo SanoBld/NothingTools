@@ -16,6 +16,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
@@ -41,32 +52,46 @@ fun BackArrow(onBack: () -> Unit) {
 }
 
 /**
- * A list page as Nothing Settings: back arrow, a big NType 82 title, then the content.
- * [actions] go to the top right.
+ * A list page as Nothing Settings: a fixed bar (back arrow, actions) and a big NType 82 title that
+ * folds into the bar when the page scrolls, so nothing ever slides under the status bar.
  */
 @Composable
 fun NListPage(
     title: String,
     onBack: (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit = {},
+    state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
+    val folded by remember { derivedStateOf { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 120 } }
+    val small by animateFloatAsState(if (folded) 1f else 0f, tween(200), label = "fold")
     PageSurface {
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = state) {
             item {
-                Column(Modifier.statusBarsPadding().padding(horizontal = 8.dp)) {
-                    Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (onBack != null) BackArrow(onBack)
-                        Spacer(Modifier.weight(1f))
-                        actions()
-                    }
-                    NText(title, NTheme.type.pageTitle, Modifier.padding(start = 8.dp, top = 4.dp, bottom = 16.dp))
+                Column(Modifier.statusBarsPadding().padding(top = 56.dp, start = 16.dp, end = 16.dp)) {
+                    NText(title, NTheme.type.pageTitle, Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp).alpha(1f - small))
                 }
             }
             content()
             item { Spacer(Modifier.height(24.dp).fillMaxWidth()); Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars)) }
         }
+        // Fixed bar over the list, the colour of the page
+        Column(Modifier.fillMaxWidth().background(NTheme.colors.page)) {
+            Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+            Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) BackArrow(onBack) else Spacer(Modifier.width(8.dp))
+                NText(title, NTheme.type.barTitle, Modifier.weight(1f).padding(start = 4.dp).alpha(small), maxLines = 1)
+                actions()
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).alpha(small).background(NTheme.colors.line))
+        }
     }
+}
+
+/** Page-coloured band behind the status bar, for screens that scroll under it. */
+@Composable
+fun StatusBarScrim() {
+    Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(NTheme.colors.page))
 }
 
 /**

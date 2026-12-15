@@ -1,0 +1,28 @@
+# Changelog
+
+To publish a version: add a `## vX.Y.Z` section at the top, then push. The release is created by itself.
+
+## v0.2.0
+
+### New
+- New icon: a dial of ticks with the red dot on north and a dot matrix, the way Nothing draws its own icons
+- Home in the style of Nothing OS widgets: square, round and pill widgets that show live values (compass, battery, level, memory, light…)
+- Torch switches on straight from its widget on the home screen
+- Vibrations, with an option to turn them off: on taps, on every 30° of the compass (firm on north), when the level is flat, on each centimetre of the ruler
+- Sensors: search field, and a live page for each sensor with its values and a moving graph
+- Website for the app
+
+### Changed
+- One accent, Nothing red: the colour choice is gone
+- Compass, level and dials use the whole width of the screen
+- The level bubble and the gauges glide on soft springs, with no jerks
+- French and English texts reviewed
+
+### Fixed
+- Text no longer goes under the clock and the battery when scrolling: the top bar stays in place
+- Sensors, location and microphone stop when the app is in the background (less battery used)
+- GitHub Actions build: `./gradlew` was not executable
+
+## v0.1.0
+
+First version: compass, level, light meter, sensors, ruler, sound meter, torch, location, about phone, memory and battery, in the Nothing design.

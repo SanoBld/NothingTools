@@ -49,6 +49,7 @@ import com.sanobld.nothingtools.ui.components.rememberPermission
 import com.sanobld.nothingtools.ui.components.tickRing
 import com.sanobld.nothingtools.ui.theme.NDot
 import com.sanobld.nothingtools.ui.theme.NTheme
+import com.sanobld.nothingtools.ui.theme.rememberHaptics
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -64,12 +65,18 @@ import kotlin.math.sin
 fun RulerScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val c = NTheme.colors
+    val haptics = rememberHaptics()
     val dm = ctx.resources.displayMetrics
     var inches by rememberSaveable { mutableIntStateOf(0) }
     var mark by remember { mutableFloatStateOf(0f) }
     val measurer = rememberTextMeasurer()
     // Pixels per millimetre along the height of the screen
     val pxPerMm = dm.ydpi / 25.4f
+    // A tick each centimetre (or half inch) passed while dragging
+    val step = if (inches == 1) dm.ydpi / 2f else pxPerMm * 10f
+    val notch = (mark / step).toInt()
+    var lastNotch by remember { mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(notch) { if (notch != lastNotch) haptics.tick(); lastNotch = notch }
 
     NToolPage(stringResource(R.string.tool_ruler), onBack) {
         Box(Modifier.fillMaxSize()) {
@@ -115,6 +122,7 @@ fun RulerScreen(onBack: () -> Unit) {
 @Composable
 fun SoundScreen(onBack: () -> Unit) {
     val c = NTheme.colors
+    val haptics = rememberHaptics()
     val perm = rememberPermission(Manifest.permission.RECORD_AUDIO)
     var running by remember { mutableStateOf(false) }
     val level by rememberSoundLevel(running && perm.granted)
@@ -132,7 +140,7 @@ fun SoundScreen(onBack: () -> Unit) {
             if (!perm.granted) {
                 PageColumn { PermissionCard(stringResource(R.string.perm_mic), perm.request) }
             } else {
-                Box(Modifier.fillMaxWidth(0.62f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth(0.78f).aspectRatio(1f), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
                         tickRing(c.text3, c.text2, count = 60, major = 15)
                         // Ticks lit in the accent up to the level (0..120 dB)
@@ -148,7 +156,7 @@ fun SoundScreen(onBack: () -> Unit) {
                     // Record button: accent disc, a square when running
                     Box(
                         Modifier.fillMaxWidth(0.34f).aspectRatio(1f).clip(CircleShape).background(c.accent)
-                            .clickable { running = !running; if (running) { max = 0f; sum = 0f; n = 0 } },
+                            .clickable { running = !running; haptics.toggle(running); if (running) { max = 0f; sum = 0f; n = 0 } },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (running) Box(Modifier.size(22.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)).background(c.onAccent))

@@ -1,0 +1,21 @@
+name: Site
+
+# Publishes the site/ folder on GitHub Pages (branch gh-pages) when it changes.
+on:
+  push:
+    branches: [master, main]
+    paths: ['site/**', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site

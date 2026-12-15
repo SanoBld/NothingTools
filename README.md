@@ -1,57 +1,107 @@
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/logo_light.png">
+  <img src="docs/logo_dark.png" width="120" alt="Nothing Tools">
+</picture>
+
 # Nothing Tools
 
-A tool box for Nothing phones (Phone (1), (2), (2a), (3), (3a) and CMF), made in the Nothing design
-language: dot-matrix numbers (Ndot), NType 82 titles, black or light-grey pages, flat cards, and one
-accent for what is live.
+**Every tool your phone hides, in one app, in the Nothing design.**
 
-> Nothing Tools is an independent app. It is not made by, or linked to, Nothing Technology.
+[![Release](https://img.shields.io/github/v/release/SanoBld/NothingTools?style=flat-square&color=D71921&label=version)](https://github.com/SanoBld/NothingTools/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/SanoBld/NothingTools/build.yml?style=flat-square&label=build)](https://github.com/SanoBld/NothingTools/actions)
+[![Licence](https://img.shields.io/github/license/SanoBld/NothingTools?style=flat-square&color=000000)](LICENSE)
+![Android](https://img.shields.io/badge/Android-8.0%2B-000000?style=flat-square&logo=android)
+
+[**Download the APK**](https://github.com/SanoBld/NothingTools/releases/latest/download/NothingTools.apk) · [Website](https://sanobld.github.io/NothingTools/) · [Changelog](CHANGELOG.md)
+
+🇫🇷 [Version française plus bas](#-en-français)
+
+</div>
+
+<p align="center">
+  <img src="docs/screenshots/home_dark.png" width="24%">
+  <img src="docs/screenshots/compass_dark.png" width="24%">
+  <img src="docs/screenshots/level_light.png" width="24%">
+  <img src="docs/screenshots/battery_dark.png" width="24%">
+</p>
+
+## What it is
+
+Nothing Tools gathers the small tools of a phone in one place: compass, level, torch, ruler, sound and light meters, location, sensors, and everything about your phone, memory and battery.
+
+The home screen is a set of Nothing OS widgets (square, round and pill) that show their value live. Tap one to open the full tool. The design follows Nothing's own apps: black or light grey pages, NType 82 titles, Ndot 55 values in the dot matrix, and one red.
 
 ## Tools
 
-| Shelf | Tools |
-|---|---|
-| Sensors | Compass (magnetic or true north), Level (surface or edge), Light meter, All sensors |
-| Measure | Ruler (cm / inches, real size), Sound meter (approximate dB) |
-| Device | About the phone, Memory (RAM and storage), Battery |
-| Utilities | Location (GPS, satellites, copy, open in a map), Torch (with brightness on Android 13+) |
+| | Tool | What it does |
+|---|---|---|
+| ◎ | **Compass** | Magnetic or true north, dial over the whole screen, a vibration every 30° (firm on north) |
+| ● | **Level** | Flat or on edge; the bubble glides and turns white with a vibration when level |
+| ▮ | **Torch** | On from the home screen; brightness levels on Android 13+ |
+| ┃ | **Ruler** | Real size on the edge of the screen, cm or inches, a tick on every unit |
+| ◖ | **Sound meter** | Approximate dB, max and average; nothing is recorded |
+| ☼ | **Light meter** | Lux, dot gauge, min / max |
+| ⌖ | **Location** | Coordinates, altitude, speed, satellites, without Google services |
+| ⁂ | **Sensors** | Every sensor, a search field, a live page with a graph for each |
+| ▤ | **Phone · Memory · Battery** | Model, Android, chip, screen, RAM, storage, temperature, current, capacity |
 
-## Design
+## Screenshots
 
-The look is taken from Nothing's own apps and sites (Nothing X, Settings, Weather, Recorder,
-nothing.tech, Playground, Nothing OS 5.0):
+| Home | Torch | Light meter | Memory | Settings |
+|:-:|:-:|:-:|:-:|:-:|
+| <img src="docs/screenshots/home_light.png" width="150"> | <img src="docs/screenshots/torch_dark.png" width="150"> | <img src="docs/screenshots/light_dark.png" width="150"> | <img src="docs/screenshots/memory_light.png" width="150"> | <img src="docs/screenshots/settings_dark.png" width="150"> |
 
-- Dark: black page, `#1C1C1C` cards, `#323232` round buttons, `#B7B7B7` second text.
-- Light: `#F2F2F2` page, white cards, `#585858` second text.
-- Accent: red `#D71921` (classic), or yellow, blue and green from Nothing OS 5.0 / Playground.
-- Groups of rows: 16 dp outside, 4 dp between rows, 2 dp gaps.
-- Text in the phone's own font; titles in NType 82; big values in Ndot 55.
+The screenshots are made by the tests (Robolectric + Roborazzi), with fixed sensor values.
 
-The design system is in `app/src/main/java/com/sanobld/nothingtools/ui` (`theme` and `components`).
-It does not use Material components.
+## Battery and privacy
+
+- Sensors, GPS and the microphone run only while their screen is visible, and stop in the background.
+- No internet permission, no ads, no tracking. Location never leaves the phone.
+- Permissions asked only when a tool needs them: location (location, true north) and microphone (sound meter).
+
+## Install
+
+Download `NothingTools.apk` from the [latest release](https://github.com/SanoBld/NothingTools/releases/latest) and open it on your phone (allow installs from this source if Android asks). Android 8.0 or later.
 
 ## Build
 
-Requirements: JDK 21, Android SDK 36.
-
-```
-./gradlew :app:assembleDebug
-```
-
-The APK is in `app/build/outputs/apk/debug/`.
-
-Screenshot tests (Robolectric + Roborazzi) draw the main screens to PNG files:
-
-```
-./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true
+```bash
+git clone https://github.com/SanoBld/NothingTools.git
+cd NothingTools
+./gradlew :app:assembleDebug          # app/build/outputs/apk/debug/
+./gradlew :app:testDebugUnitTest      # tests
+./gradlew :app:testDebugUnitTest -Proborazzi.test.record=true   # screenshots in app/build/outputs/roborazzi/
 ```
 
-## Release
+Kotlin, Jetpack Compose (foundation only, no Material components), Gradle 9, JDK 17+.
 
-Push a tag like `v0.1.0`: the GitHub workflow builds the APK and publishes a release.
-To sign with your own key, add these repository secrets: `NT_KEYSTORE_BASE64`,
-`NT_KEYSTORE_PASSWORD`, `NT_KEY_ALIAS`, `NT_KEY_PASSWORD`.
+## Publish a version
 
-## Fonts
+1. Add a `## vX.Y.Z` section at the top of [`CHANGELOG.md`](CHANGELOG.md).
+2. Push to `master`.
 
-`ndot55_regular.otf`, `ntype82_regular.otf` and `ntype82_headline.otf` come from the LastStats project.
-Check their licence before publishing the app.
+The **Release** workflow builds the signed APK, creates the tag and the GitHub release with that section as notes, and updates `version.properties`. A version like `v0.3.0-beta` is published as a pre-release.
+
+To sign with your own key, add these secrets to the repository: `NT_KEYSTORE_BASE64` (the `.jks` in base64), `NT_KEYSTORE_PASSWORD`, `NT_KEY_ALIAS`, `NT_KEY_PASSWORD`. Without them the APK is signed with the debug key. Keep the same key between versions, or Android will refuse the update.
+
+The website in `site/` is published on GitHub Pages by the **Site** workflow (Settings → Pages → branch `gh-pages`).
+
+## Licence
+
+[GPL-3.0](LICENSE). The NType 82 and Ndot 55 fonts belong to Nothing Technology and are not covered by the GPL. Nothing Tools is an independent app: it is not made by or affiliated with Nothing Technology.
+
+---
+
+## 🇫🇷 En français
+
+**Nothing Tools** réunit les petits outils du téléphone dans une seule app au design Nothing : boussole, niveau, lampe torche, règle, sonomètre, luxmètre, localisation, capteurs, et tout sur le téléphone, la mémoire et la batterie.
+
+L'accueil est un ensemble de widgets Nothing OS (carrés, ronds et en pilule) qui affichent leur valeur en direct ; on touche un widget pour ouvrir l'outil complet. Vibrations désactivables dans les paramètres, thème clair, sombre ou selon le système, interface en français et en anglais.
+
+Les capteurs, le GPS et le micro ne tournent que quand leur écran est affiché. Pas d'accès à Internet, pas de pub, pas de pistage.
+
+[**Télécharger l'APK**](https://github.com/SanoBld/NothingTools/releases/latest/download/NothingTools.apk) · Android 8.0 ou plus récent.
+
+**Publier une version :** ajouter une section `## vX.Y.Z` en haut de `CHANGELOG.md`, puis pousser sur `master`. Le reste se fait tout seul.

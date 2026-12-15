@@ -29,16 +29,16 @@ object NTheme {
         @Composable @ReadOnlyComposable get() = LocalNType.current
 }
 
-/** "system", "light" or "dark". */
+/** [mode] is "system", "light" or "dark"; [haptics] turns the vibrations on or off. */
 @Composable
-fun NothingTheme(mode: String, accent: Accent, content: @Composable () -> Unit) {
+fun NothingTheme(mode: String, haptics: Boolean = true, content: @Composable () -> Unit) {
     val systemDark = isSystemInDarkTheme()
     val dark = when (mode) {
         "light" -> false
         "dark" -> true
         else -> systemDark
     }
-    val colors = remember(dark, accent) { nothingColors(dark, accent) }
+    val colors = remember(dark) { nothingColors(dark) }
     val selection = remember(colors) { TextSelectionColors(colors.accent, colors.accent.copy(alpha = 0.3f)) }
     CompositionLocalProvider(
         LocalNColors provides colors,
@@ -46,6 +46,7 @@ fun NothingTheme(mode: String, accent: Accent, content: @Composable () -> Unit) 
         // Press feedback: a quiet dim, no Material ripple wave
         LocalIndication provides DimIndication,
         LocalTextSelectionColors provides selection,
+        LocalHapticsOn provides haptics,
         content = content,
     )
 }

@@ -1,5 +1,7 @@
 package com.sanobld.nothingtools.data
 
+import com.sanobld.nothingtools.sensors.Demo
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.ActivityManager
@@ -54,8 +56,11 @@ data class BatteryInfo(
 @Composable
 fun rememberBattery(): State<BatteryInfo> {
     val ctx = LocalContext.current
-    val state = remember { mutableStateOf(BatteryInfo()) }
+    val state = remember {
+        mutableStateOf(if (Demo.on) BatteryInfo(78, false, 0, 29.5f, 3980, BatteryManager.BATTERY_HEALTH_GOOD, "Li-ion", -240, 5000) else BatteryInfo())
+    }
     DisposableEffect(Unit) {
+        if (Demo.on) return@DisposableEffect onDispose {}
         val bm = ctx.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         fun read(i: Intent?) {
             if (i == null) return
@@ -97,11 +102,14 @@ data class MemoryInfo(
     val storageFree: Long = 0,
 )
 
-/** RAM and internal storage, read again every second. */
+/** RAM and internal storage, read again every 2 seconds while the app is on screen. */
 @Composable
 fun rememberMemory(): State<MemoryInfo> {
     val ctx = LocalContext.current
-    return produceState(MemoryInfo()) {
+    val onScreen = com.sanobld.nothingtools.sensors.rememberOnScreen()
+    val demo = MemoryInfo(12L shl 30, (47L shl 30) / 10, false, 256L shl 30, 141L shl 30)
+    return produceState(if (Demo.on) demo else MemoryInfo(), onScreen) {
+        if (!onScreen || Demo.on) return@produceState
         val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         while (isActive) {
             value = withContext(Dispatchers.IO) {
@@ -109,7 +117,7 @@ fun rememberMemory(): State<MemoryInfo> {
                 val fs = StatFs(Environment.getDataDirectory().path)
                 MemoryInfo(mi.totalMem, mi.availMem, mi.lowMemory, fs.totalBytes, fs.availableBytes)
             }
-            delay(1000)
+            delay(2000)
         }
     }
 }
@@ -126,7 +134,7 @@ fun bytes(b: Long): String {
 val isNothingPhone: Boolean get() = Build.MANUFACTURER.equals("Nothing", true) || Build.BRAND.equals("Nothing", true) || Build.BRAND.equals("CMF", true)
 
 /** The name the phone gives itself ("Nothing Phone (2a)"), else the model. */
-fun deviceName(ctx: Context): String =
+fun deviceName(ctx: Context): String = if (Demo.on) "Phone (3)" else
     runCatching { android.provider.Settings.Global.getString(ctx.contentResolver, android.provider.Settings.Global.DEVICE_NAME) }
         .getOrNull()?.takeIf { it.isNotBlank() } ?: Build.MODEL
 
@@ -145,9 +153,10 @@ fun hasLocationPermission(ctx: Context) =
 @Composable
 fun rememberFix(granted: Boolean): State<Fix> {
     val ctx = LocalContext.current
+    val onScreen = com.sanobld.nothingtools.sensors.rememberOnScreen()
     val state = remember { mutableStateOf(Fix()) }
-    DisposableEffect(granted) {
-        if (!granted || !hasLocationPermission(ctx)) return@DisposableEffect onDispose {}
+    DisposableEffect(granted, onScreen) {
+        if (!granted || !onScreen || !hasLocationPermission(ctx)) return@DisposableEffect onDispose {}
         val lm = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
         val listener = LocationListener { loc ->
             val old = state.value.location
@@ -187,8 +196,9 @@ fun rememberFix(granted: Boolean): State<Fix> {
 @Composable
 fun rememberSoundLevel(running: Boolean): State<Float?> {
     val state = remember { mutableStateOf<Float?>(null) }
-    LaunchedEffect(running) {
-        if (!running) { state.value = null; return@LaunchedEffect }
+    val onScreen = com.sanobld.nothingtools.sensors.rememberOnScreen()
+    LaunchedEffect(running, onScreen) {
+        if (!running || !onScreen) { state.value = null; return@LaunchedEffect }
         withContext(Dispatchers.IO) {
             val rate = 44100
             val size = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(4096)

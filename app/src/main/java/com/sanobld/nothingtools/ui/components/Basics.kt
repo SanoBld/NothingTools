@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.sanobld.nothingtools.ui.theme.NShape
 import com.sanobld.nothingtools.ui.theme.NTheme
+import com.sanobld.nothingtools.ui.theme.rememberHaptics
 
 /** Colour of text and icons inside the current surface. */
 val LocalContent = staticCompositionLocalOf { Color.Unspecified }
@@ -79,11 +80,12 @@ fun NCard(
     padding: PaddingValues = PaddingValues(16.dp),
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val haptics = rememberHaptics()
     Box(
         modifier
             .clip(RoundedCornerShape(corner))
             .background(color)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable { haptics.tap(); onClick() } else Modifier)
             .padding(padding),
     ) {
         CompositionLocalProvider(LocalContent provides NTheme.colors.ink) { content() }
@@ -132,11 +134,12 @@ fun NRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val haptics = rememberHaptics()
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(if (onClick != null) Modifier.clickable { haptics.tap(); onClick() } else Modifier)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -172,12 +175,13 @@ fun NIconButton(
     tint: Color = NTheme.colors.ink,
     contentDescription: String? = null,
 ) {
+    val haptics = rememberHaptics()
     Box(
         modifier
             .size(size)
             .clip(CircleShape)
             .background(color)
-            .clickable(onClick = onClick, onClickLabel = contentDescription),
+            .clickable(onClickLabel = contentDescription) { haptics.tap(); onClick() },
         contentAlignment = Alignment.Center,
     ) {
         NIcon(icon, size = size * 0.46f, tint = tint)
@@ -196,6 +200,7 @@ fun NButton(
     icon: ImageVector? = null,
     height: Dp = 52.dp,
 ) {
+    val haptics = rememberHaptics()
     val c = NTheme.colors
     val (bg, fg) = when (style) {
         NButtonStyle.Ink -> c.ink to c.onInk
@@ -207,7 +212,7 @@ fun NButton(
             .height(height)
             .clip(CircleShape)
             .background(bg)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = com.sanobld.nothingtools.ui.theme.DimIndication, onClick = onClick)
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = com.sanobld.nothingtools.ui.theme.DimIndication) { haptics.tap(); onClick() }
             .padding(horizontal = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,

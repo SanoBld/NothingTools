@@ -21,10 +21,11 @@ object TorchController {
         return cm to id
     }
 
-    fun available(ctx: Context) = camera(ctx) != null
+    fun available(ctx: Context) = com.sanobld.nothingtools.sensors.Demo.on || camera(ctx) != null
 
     /** Highest brightness level, 1 when the phone cannot dim the flash. */
     fun maxLevel(ctx: Context): Int {
+        if (com.sanobld.nothingtools.sensors.Demo.on) return 5
         if (Build.VERSION.SDK_INT < 33) return 1
         val (cm, id) = camera(ctx) ?: return 1
         return runCatching { cm.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_STRENGTH_MAXIMUM_LEVEL) ?: 1 }.getOrDefault(1)

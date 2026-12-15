@@ -20,15 +20,17 @@ fun Context.sensorManager(): SensorManager = getSystemService(Context.SENSOR_SER
 @Composable
 fun hasSensor(type: Int): Boolean {
     val ctx = LocalContext.current
-    return remember(type) { ctx.sensorManager().getDefaultSensor(type) != null }
+    return remember(type) { Demo.on || ctx.sensorManager().getDefaultSensor(type) != null }
 }
 
 /** Live values of the sensor of [type], or null before the first reading (or without the sensor). */
 @Composable
 fun rememberSensorValues(type: Int, rate: Int = SensorManager.SENSOR_DELAY_UI): State<FloatArray?> {
     val ctx = LocalContext.current
-    val state = remember(type) { mutableStateOf<FloatArray?>(null) }
-    DisposableEffect(type, rate) {
+    val onScreen = rememberOnScreen()
+    val state = remember(type) { mutableStateOf(if (Demo.on) Demo.values(type) else null) }
+    DisposableEffect(type, rate, onScreen) {
+        if (!onScreen || Demo.on) return@DisposableEffect onDispose {}
         val sm = ctx.sensorManager()
         val sensor = sm.getDefaultSensor(type)
         val listener = object : SensorEventListener {
@@ -49,10 +51,14 @@ class Heading {
 }
 
 @Composable
-fun rememberHeading(): Heading {
+fun rememberHeading(rate: Int = SensorManager.SENSOR_DELAY_GAME): Heading {
     val ctx = LocalContext.current
-    val heading = remember { Heading() }
-    DisposableEffect(Unit) {
+    val onScreen = rememberOnScreen()
+    val heading = remember {
+        Heading().apply { if (Demo.on) { degrees.floatValue = Demo.HEADING; accuracy.intValue = SensorManager.SENSOR_STATUS_ACCURACY_HIGH } }
+    }
+    DisposableEffect(onScreen, rate) {
+        if (!onScreen || Demo.on) return@DisposableEffect onDispose {}
         val sm = ctx.sensorManager()
         val rotation = sm.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
         val accel = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
@@ -101,9 +107,9 @@ fun rememberHeading(): Heading {
             }
         }
         heading.available.value = rotation != null || (accel != null && magnet != null)
-        if (rotation != null) sm.registerListener(listener, rotation, SensorManager.SENSOR_DELAY_GAME)
-        else if (accel != null) sm.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)
-        if (magnet != null) sm.registerListener(listener, magnet, SensorManager.SENSOR_DELAY_GAME)
+        if (rotation != null) sm.registerListener(listener, rotation, rate)
+        else if (accel != null) sm.registerListener(listener, accel, rate)
+        if (magnet != null) sm.registerListener(listener, magnet, rate)
         onDispose { sm.unregisterListener(listener) }
     }
     return heading

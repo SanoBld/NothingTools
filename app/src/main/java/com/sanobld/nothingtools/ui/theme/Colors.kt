@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
 /**
  * Colours of Nothing OS, measured on Nothing's own apps (Nothing X, Settings, Weather, Recorder).
  * Dark: black page, #1C1C1C cards, #323232 round buttons. Light: #F2F2F2 page, white cards.
- * The accent is used only for what is "on" or live (record button, needle, active state).
+ * The red is used only for what is live (record button, north dot, low battery).
  */
 @Immutable
 data class NColors(
@@ -28,26 +28,16 @@ data class NColors(
     val text3: Color,
     /** Thin lines. */
     val line: Color,
-    /** The accent picked in the settings. */
+    /** The Nothing red, used sparingly. */
     val accent: Color,
     /** Text drawn on the accent. */
     val onAccent: Color,
 )
 
-/** The accents. Red is the classic Nothing red; the others are taken from Nothing OS 5.0 and Playground. */
-enum class Accent(val key: String, val color: Color, val onColor: Color) {
-    Red("red", Color(0xFFD71921), Color.White),          // classic Nothing red
-    Yellow("yellow", Color(0xFFFFC700), Color.Black),     // Playground / Glyph timer yellow
-    Blue("blue", Color(0xFF3D7BE0), Color.White),         // Nothing OS 5.0 "Away" widget blue
-    Green("green", Color(0xFF5B9E62), Color.White),       // Nothing OS 5.0 home screen green
-    ;
+/** The Nothing red: the only colour of the app, for what is live or recording. */
+val NothingRed = Color(0xFFD71921)
 
-    companion object {
-        fun of(key: String?) = entries.firstOrNull { it.key == key } ?: Red
-    }
-}
-
-fun nothingColors(dark: Boolean, accent: Accent): NColors = if (dark) {
+fun nothingColors(dark: Boolean): NColors = if (dark) {
     NColors(
         dark = true,
         page = Color(0xFF000000),
@@ -58,8 +48,8 @@ fun nothingColors(dark: Boolean, accent: Accent): NColors = if (dark) {
         text2 = Color(0xFFB7B7B7),
         text3 = Color(0xFF5A5A5A),
         line = Color(0xFF2A2A2A),
-        accent = accent.color,
-        onAccent = accent.onColor,
+        accent = NothingRed,
+        onAccent = Color.White,
     )
 } else {
     NColors(
@@ -72,9 +62,9 @@ fun nothingColors(dark: Boolean, accent: Accent): NColors = if (dark) {
         text2 = Color(0xFF585858),
         text3 = Color(0xFFB4B4B4),
         line = Color(0xFFE0E0E0),
-        accent = accent.color,
-        onAccent = accent.onColor,
+        accent = NothingRed,
+        onAccent = Color.White,
     )
 }
 
-val LocalNColors = staticCompositionLocalOf { nothingColors(true, Accent.Red) }
+val LocalNColors = staticCompositionLocalOf { nothingColors(true) }

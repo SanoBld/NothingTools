@@ -23,6 +23,7 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.FlashlightOff
 import androidx.compose.material.icons.outlined.FlashlightOn
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,13 +47,14 @@ import com.sanobld.nothingtools.ui.components.NText
 import com.sanobld.nothingtools.ui.components.NToolPage
 import com.sanobld.nothingtools.ui.components.NValue
 import com.sanobld.nothingtools.ui.components.PageColumn
-import com.sanobld.nothingtools.ui.theme.Accent
 import com.sanobld.nothingtools.ui.theme.NTheme
+import com.sanobld.nothingtools.ui.theme.rememberHaptics
+import com.sanobld.nothingtools.ui.components.NSwitch
 
 // ── Torch ────────────────────────────────────────────────────────────────────
 
 /**
- * Torch: one big round button, as the round widgets of Nothing OS (#323232, the accent when on),
+ * Torch: one big round button, as the round widgets of Nothing OS (#323232, white when on),
  * and a row of dots for the brightness when the phone can dim its flash.
  */
 @Composable
@@ -61,8 +63,10 @@ fun TorchScreen(onBack: () -> Unit) {
     val c = NTheme.colors
     val available = remember { TorchController.available(ctx) }
     val max = remember { TorchController.maxLevel(ctx) }
+    val haptics = rememberHaptics()
     val on = TorchController.on.value
-    val bg by animateColorAsState(if (on) c.accent else c.raised, label = "torch")
+    // On: the white "active" circle of Nothing quick settings
+    val bg by animateColorAsState(if (on) c.ink else c.raised, label = "torch")
 
     NToolPage(stringResource(R.string.tool_torch), onBack) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -71,11 +75,11 @@ fun TorchScreen(onBack: () -> Unit) {
                 return@Column
             }
             Box(
-                Modifier.fillMaxWidth(0.56f).aspectRatio(1f).clip(CircleShape).background(bg)
-                    .clickable(onClickLabel = stringResource(R.string.tool_torch)) { TorchController.set(ctx, !on) },
+                Modifier.fillMaxWidth(0.66f).aspectRatio(1f).clip(CircleShape).background(bg)
+                    .clickable(onClickLabel = stringResource(R.string.tool_torch)) { haptics.toggle(!on); TorchController.set(ctx, !on) },
                 contentAlignment = Alignment.Center,
             ) {
-                NIcon(if (on) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff, size = 56.dp, tint = if (on) c.onAccent else c.ink)
+                NIcon(if (on) Icons.Outlined.FlashlightOn else Icons.Outlined.FlashlightOff, size = 56.dp, tint = if (on) c.onInk else c.ink)
             }
             Gap(24.dp)
             NText(stringResource(if (on) R.string.on else R.string.off).uppercase(), NTheme.type.dotSmall)
@@ -88,7 +92,7 @@ fun TorchScreen(onBack: () -> Unit) {
                     for (i in 1..max.coerceAtMost(10)) {
                         val level = if (max <= 10) i else (i * max / 10f).toInt().coerceAtLeast(1)
                         val lit = level <= TorchController.level.intValue
-                        Box(Modifier.size(18.dp).clip(CircleShape).background(if (lit) c.ink else c.text3).clickable { TorchController.setLevel(ctx, level) })
+                        Box(Modifier.size(18.dp).clip(CircleShape).background(if (lit) c.ink else c.text3).clickable { haptics.tick(); TorchController.setLevel(ctx, level) })
                     }
                 }
             }
@@ -98,15 +102,15 @@ fun TorchScreen(onBack: () -> Unit) {
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
-/** Settings as Nothing Settings and Weather: radio rows, the accent swatches, about. */
+/** Settings as Nothing Settings and Weather: radio rows, vibrations, units, about. */
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     theme: String,
-    accent: Accent,
+    haptics: Boolean,
     units: String,
     setTheme: (String) -> Unit,
-    setAccent: (Accent) -> Unit,
+    setHaptics: (Boolean) -> Unit,
     setUnits: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -122,26 +126,15 @@ fun SettingsScreen(
                 }
             }
         }
-        item { PageColumn { NSection(stringResource(R.string.accent)) } }
+        item { PageColumn { NSection(stringResource(R.string.feedback)) } }
         item {
             PageColumn {
                 NGroup {
                     item {
-                        Column(Modifier.padding(16.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                Accent.entries.forEach { a ->
-                                    val picked = a == accent
-                                    Box(
-                                        Modifier.size(44.dp).clip(CircleShape)
-                                            .border(2.dp, if (picked) c.ink else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
-                                            .padding(5.dp).clip(CircleShape).background(a.color)
-                                            .clickable(onClickLabel = stringResource(accentName(a))) { setAccent(a) },
-                                    )
-                                }
-                            }
-                            Gap(12.dp)
-                            NText(stringResource(accentName(accent)), NTheme.type.caption, color = c.text2)
-                        }
+                        NRow(
+                            stringResource(R.string.vibrations), subtitle = stringResource(R.string.vibrations_sub),
+                            onClick = { setHaptics(!haptics) }, trailing = { NSwitch(haptics, setHaptics) },
+                        )
                     }
                 }
             }
@@ -166,16 +159,14 @@ fun SettingsScreen(
                             runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/SanoBld/NothingTools"))) }
                         })
                     }
+                    item {
+                        NRow(stringResource(R.string.website), icon = Icons.Outlined.Public, subtitle = "sanobld.github.io/NothingTools", onClick = {
+                            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://sanobld.github.io/NothingTools/"))) }
+                        })
+                    }
                 }
             }
         }
         item { PageColumn { NText(stringResource(R.string.disclaimer), NTheme.type.caption, Modifier.padding(4.dp, 16.dp), color = c.text2) } }
     }
-}
-
-private fun accentName(a: Accent) = when (a) {
-    Accent.Red -> R.string.accent_red
-    Accent.Yellow -> R.string.accent_yellow
-    Accent.Blue -> R.string.accent_blue
-    Accent.Green -> R.string.accent_green
 }

@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.sanobld.nothingtools.ui.theme.NTheme
+import com.sanobld.nothingtools.ui.theme.rememberHaptics
 
 private val calm = tween<Float>(250, easing = androidx.compose.animation.core.FastOutSlowInEasing)
 
@@ -50,6 +51,7 @@ private val calm = tween<Float>(250, easing = androidx.compose.animation.core.Fa
 @Composable
 fun NSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val c = NTheme.colors
+    val h = rememberHaptics()
     val track by animateColorAsState(if (checked) c.ink else c.raised, tween(200), label = "track")
     val thumb by animateColorAsState(if (checked) c.onInk else c.text2, tween(200), label = "thumb")
     val x by animateDpAsState(if (checked) 22.dp else 4.dp, tween(200), label = "x")
@@ -61,7 +63,7 @@ fun NSwitch(checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = 
             .clickable(
                 interactionSource = remember { MutableInteractionSource() }, indication = null,
                 role = Role.Switch,
-            ) { onChange(!checked) },
+            ) { h.toggle(!checked); onChange(!checked) },
     ) {
         Box(Modifier.offset(x = x, y = 4.dp).size(20.dp).clip(CircleShape).background(thumb))
     }
@@ -87,6 +89,7 @@ fun NRadio(selected: Boolean, modifier: Modifier = Modifier) {
 @Composable
 fun NSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = NTheme.colors
+    val h = rememberHaptics()
     val pos by animateFloatAsState(selected.toFloat(), calm, label = "seg")
     BoxWithConstraints(
         modifier.fillMaxWidth().height(44.dp).clip(CircleShape).background(c.card).padding(4.dp),
@@ -103,7 +106,7 @@ fun NSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mo
                         .fillMaxHeight()
                         .clip(CircleShape)
                         .semantics { this.selected = on; role = Role.Tab }
-                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) },
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (i != selected) h.tick(); onSelect(i) },
                     contentAlignment = Alignment.Center,
                 ) {
                     NText(label, NTheme.type.body, color = ink, maxLines = 1)
@@ -120,6 +123,7 @@ fun NSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mo
 @Composable
 fun NModeTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = NTheme.colors
+    val h = rememberHaptics()
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
         options.forEachIndexed { i, label ->
             val on = i == selected
@@ -129,7 +133,7 @@ fun NModeTabs(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
                 modifier = Modifier
                     .clip(CircleShape)
                     .semantics { this.selected = on; role = Role.Tab }
-                    .clickable { onSelect(i) }
+                    .clickable { if (i != selected) h.tick(); onSelect(i) }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             )
         }

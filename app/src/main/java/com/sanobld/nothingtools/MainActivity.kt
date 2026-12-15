@@ -35,10 +35,10 @@ import com.sanobld.nothingtools.ui.screens.LocationScreen
 import com.sanobld.nothingtools.ui.screens.MemoryScreen
 import com.sanobld.nothingtools.ui.screens.RulerScreen
 import com.sanobld.nothingtools.ui.screens.SensorsScreen
+import com.sanobld.nothingtools.ui.screens.SensorDetailScreen
 import com.sanobld.nothingtools.ui.screens.SettingsScreen
 import com.sanobld.nothingtools.ui.screens.SoundScreen
 import com.sanobld.nothingtools.ui.screens.TorchScreen
-import com.sanobld.nothingtools.ui.theme.Accent
 import com.sanobld.nothingtools.ui.theme.NTheme
 import com.sanobld.nothingtools.ui.theme.NothingTheme
 import kotlinx.coroutines.launch
@@ -49,16 +49,15 @@ class MainActivity : ComponentActivity() {
         val settings = Settings(applicationContext)
         setContent {
             val theme by settings.theme.collectAsStateWithLifecycle("system")
-            val accentKey by settings.accent.collectAsStateWithLifecycle("red")
+            val haptics by settings.haptics.collectAsStateWithLifecycle(true)
             val units by settings.units.collectAsStateWithLifecycle("metric")
-            val accent = Accent.of(accentKey)
             val scope = rememberCoroutineScope()
-            NothingTheme(theme, accent) {
+            NothingTheme(theme, haptics) {
                 SystemBars()
                 App(
-                    theme, accent, units,
+                    theme, haptics, units,
                     setTheme = { scope.launch { settings.setTheme(it) } },
-                    setAccent = { scope.launch { settings.setAccent(it.key) } },
+                    setHaptics = { scope.launch { settings.setHaptics(it) } },
                     setUnits = { scope.launch { settings.setUnits(it) } },
                 )
             }
@@ -87,10 +86,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun App(
     theme: String,
-    accent: Accent,
+    haptics: Boolean,
     units: String,
     setTheme: (String) -> Unit,
-    setAccent: (Accent) -> Unit,
+    setHaptics: (Boolean) -> Unit,
     setUnits: (String) -> Unit,
 ) {
     val nav = remember { Nav() }
@@ -110,11 +109,12 @@ private fun App(
     ) { stack ->
         when (stack.last()) {
             Route.Home -> HomeScreen(nav::open)
-            Route.Settings -> SettingsScreen(back, theme, accent, units, setTheme, setAccent, setUnits)
+            Route.Settings -> SettingsScreen(back, theme, haptics, units, setTheme, setHaptics, setUnits)
             Route.Compass -> CompassScreen(back)
             Route.Level -> LevelScreen(back)
             Route.Light -> LightScreen(back)
-            Route.Sensors -> SensorsScreen(back)
+            Route.Sensors -> SensorsScreen(back) { nav.sensorIndex.intValue = it; nav.open(Route.SensorDetail) }
+            Route.SensorDetail -> SensorDetailScreen(nav.sensorIndex.intValue, back)
             Route.Ruler -> RulerScreen(back)
             Route.Sound -> SoundScreen(back)
             Route.Device -> DeviceScreen(back)
