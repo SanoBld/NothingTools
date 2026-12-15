@@ -121,7 +121,7 @@ private fun App(
         label = "nav",
     ) { stack ->
         when (stack.last()) {
-            Route.Home -> HomeScreen(nav::open, showAll)
+            Route.Home -> HomeScreen(showAll, nav::open)
             Route.Settings -> SettingsScreen(back, theme, haptics, units, setTheme, setHaptics, setUnits, showAll, setShowAll)
             Route.Compass -> CompassScreen(back)
             Route.Level -> LevelScreen(back)

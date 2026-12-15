@@ -90,7 +90,7 @@ fun DrawScope.tickRing(
         val lit = accent != null && minOf(world, 360f - world) <= accentWithin
         val start = Offset(c.x + (r - len) * cos(a).toFloat(), c.y + (r - len) * sin(a).toFloat())
         val end = Offset(c.x + r * cos(a).toFloat(), c.y + r * sin(a).toFloat())
-        drawLine(if (lit) accent!! else if (isMajor) majorColor else color, start, end, strokeWidth = if (isMajor) 2.5.dp.toPx() else 1.5.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(if (lit && accent != null) accent else if (isMajor) majorColor else color, start, end, strokeWidth = if (isMajor) 2.5.dp.toPx() else 1.5.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 

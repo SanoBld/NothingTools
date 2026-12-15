@@ -95,7 +95,7 @@ import kotlin.math.sqrt
  * The level has no live widget: held in the hand, the phone is never flat, so it would show nothing useful.
  */
 @Composable
-fun HomeScreen(open: (Route) -> Unit, showUnavailable: Boolean = false) {
+fun HomeScreen(showUnavailable: Boolean = false, open: (Route) -> Unit) {
     val ctx = LocalContext.current
     val device = remember { deviceName(ctx) }
     val gap = 10.dp
