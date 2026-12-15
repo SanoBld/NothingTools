@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nothing Tools</title>
+<meta name="description" content="A toolbox for Android in the Nothing design: compass, level, torch, ruler, sound and light meters, sensors, battery, memory and location.">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="Nothing Tools">
+<meta property="og:description" content="A toolbox for Android in the Nothing design.">
+<meta property="og:image" content="assets/shots/home_dark.webp">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/ndot55_regular.otf" as="font" type="font/otf" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script>
+  // Theme and language before the first paint (no flash)
+  (function () {
+    try {
+      var t = localStorage.getItem('nt-theme');
+      if (!t) t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t;
+      var l = localStorage.getItem('nt-lang') || ((navigator.language || 'en').slice(0, 2) === 'fr' ? 'fr' : 'en');
+      document.documentElement.lang = l;
+    } catch (e) {}
+  })();
+</script>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><div class="glow"></div><div class="dots"></div></div>
+
+<header class="nav">
+  <a class="brand" href="#top">
+    <img class="logo only-dark" src="assets/img/logo-dark.svg" alt="" width="32" height="32">
+    <img class="logo only-light" src="assets/img/logo-light.svg" alt="" width="32" height="32">
+    <span>Nothing Tools</span>
+  </a>
+  <nav class="links">
+    <a href="#tools" data-i18n="nav_tools">Tools</a>
+    <a href="#design" data-i18n="nav_design">Design</a>
+    <a href="https://github.com/SanoBld/NothingTools" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+  <div class="toggles">
+    <button class="pill" id="lang" aria-label="Language">FR</button>
+    <button class="pill round" id="theme" aria-label="Theme"><span class="dot"></span></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="hero-text">
+      <p class="eyebrow"><span class="red-dot"></span><span data-i18n="eyebrow">Android · free · open source</span></p>
+      <h1 class="dot-title">TOOLS</h1>
+      <p class="lead" data-i18n="lead">Every tool your phone hides, in one app. Drawn the way Nothing draws: black, white, a red dot and the dot matrix.</p>
+      <div class="cta">
+        <a class="btn ink" href="https://github.com/SanoBld/NothingTools/releases/latest/download/NothingTools.apk">
+          <span data-i18n="download">Download the APK</span><span class="chev"><i></i><i></i><i></i></span>
+        </a>
+        <a class="btn raised" href="https://github.com/SanoBld/NothingTools/releases" target="_blank" rel="noopener" data-i18n="releases">All versions</a>
+      </div>
+      <p class="small" data-i18n="req">Android 8.0 or later. Made for Nothing phones, works on any phone.</p>
+    </div>
+    <div class="hero-phones">
+      <figure class="phone back"><img class="only-dark" src="assets/shots/compass_dark.webp" alt=""><img class="only-light" src="assets/shots/compass_light.webp" alt=""></figure>
+      <figure class="phone front"><img class="only-dark" src="assets/shots/home_dark.webp" alt="Home screen"><img class="only-light" src="assets/shots/home_light.webp" alt="Home screen"></figure>
+    </div>
+  </section>
+
+  <section id="tools" class="block">
+    <h2 class="section-title" data-i18n="tools_title">Eleven tools, one home</h2>
+    <p class="section-sub" data-i18n="tools_sub">Each tool is a widget on the home screen, with its live value. Tap it to open the full tool.</p>
+    <div class="grid">
+      <article class="card"><b class="ic">◎</b><h3 data-i18n="t_compass">Compass</h3><p data-i18n="d_compass">Magnetic or true north, a dial over the whole screen and a vibration on every 30°.</p></article>
+      <article class="card"><b class="ic">●</b><h3 data-i18n="t_level">Level</h3><p data-i18n="d_level">Flat or on edge. The bubble glides and turns white with a vibration when it is level.</p></article>
+      <article class="card"><b class="ic">▮</b><h3 data-i18n="t_torch">Torch</h3><p data-i18n="d_torch">On from the home screen, with the brightness levels of your phone (Android 13+).</p></article>
+      <article class="card"><b class="ic">┃</b><h3 data-i18n="t_ruler">Ruler</h3><p data-i18n="d_ruler">At real size on the edge of the screen, in centimetres or inches.</p></article>
+      <article class="card"><b class="ic">◖</b><h3 data-i18n="t_sound">Sound meter</h3><p data-i18n="d_sound">An approximate level in dB, with max and average. Nothing is recorded.</p></article>
+      <article class="card"><b class="ic">☼</b><h3 data-i18n="t_light">Light meter</h3><p data-i18n="d_light">Light in lux, a dot gauge and min / max.</p></article>
+      <article class="card"><b class="ic">⌖</b><h3 data-i18n="t_location">Location</h3><p data-i18n="d_location">Coordinates, altitude, speed and satellites, without Google services.</p></article>
+      <article class="card"><b class="ic">⁂</b><h3 data-i18n="t_sensors">Sensors</h3><p data-i18n="d_sensors">Every sensor of the phone, a search field and a live graph for each.</p></article>
+      <article class="card"><b class="ic">▤</b><h3 data-i18n="t_device">Phone, memory, battery</h3><p data-i18n="d_device">Model, Android version, chip, screen, RAM, storage, temperature and battery current.</p></article>
+    </div>
+  </section>
+
+  <section class="block shots">
+    <div class="strip" id="strip">
+      <figure class="phone"><img class="only-dark" src="assets/shots/home_dark.webp" alt=""><img class="only-light" src="assets/shots/home_light.webp" alt=""></figure>
+      <figure class="phone"><img class="only-dark" src="assets/shots/level_dark.webp" alt=""><img class="only-light" src="assets/shots/level_light.webp" alt=""></figure>
+      <figure class="phone"><img src="assets/shots/torch_dark.webp" alt=""></figure>
+      <figure class="phone"><img src="assets/shots/battery_dark.webp" alt=""></figure>
+      <figure class="phone"><img src="assets/shots/memory_light.webp" alt=""></figure>
+      <figure class="phone"><img src="assets/shots/light_dark.webp" alt=""></figure>
+      <figure class="phone"><img src="assets/shots/ruler_light.webp" alt=""></figure>
+      <figure class="phone"><img class="only-dark" src="assets/shots/settings_dark.webp" alt=""><img class="only-light" src="assets/shots/settings_light.webp" alt=""></figure>
+    </div>
+  </section>
+
+  <section id="design" class="block">
+    <h2 class="section-title" data-i18n="design_title">Built from the Nothing design</h2>
+    <div class="grid three">
+      <article class="card"><h3 class="dot-num">01</h3><p data-i18n="p1">Black or light grey pages, cards of #1C1C1C, one red. No colour picker: Nothing doesn't do that.</p></article>
+      <article class="card"><h3 class="dot-num">02</h3><p data-i18n="p2">NType 82 for the titles, Ndot 55 for the values, round, square and pill widgets as in Nothing OS.</p></article>
+      <article class="card"><h3 class="dot-num">03</h3><p data-i18n="p3">Sensors run only while you look at them. No ads, no tracking, no internet permission.</p></article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><span data-i18n="licence">Free software under the GPL-3.0 licence.</span> · <a href="https://github.com/SanoBld" target="_blank" rel="noopener">Sano Bld</a></p>
+  <p class="small" data-i18n="disclaimer">Nothing Tools is an independent app. It is not made by or affiliated with Nothing Technology.</p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
